@@ -18,6 +18,9 @@ const BALL_RESTITUTION = 0.95;
 const STOP_SPEED = 0.004;
 const MAX_LAUNCH_SPEED = 6.4;
 const MAX_BREAK_SPEED = 12.4;
+const FREE = 0;
+const RIGID = 1;
+const DENSE = 2;
 const SHAFT_END_MASS_RATIO = 0.045;
 const CONTACT_SUBSTEPS = 48;
 const CONTACT_STIFFNESS = 39_500_000;
@@ -601,8 +604,9 @@ export class Physics {
   step() {
     this.shotTime += STEP;
     const { halfLength, halfWidth, radius } = this;
-    if (this.#compressing || this.#hasDenseImpact()) this.#advanceDenseContacts();
-    else this.#advanceRigidContacts();
+    const mode = this.#compressing ? DENSE : this.#contactMode();
+    if (mode === DENSE) this.#advanceDenseContacts();
+    else this.#advanceRigidContacts(mode === RIGID);
     this.#checkJump();
 
     const crossed = this.events.breakLineBalls;
@@ -734,28 +738,39 @@ export class Physics {
     }
   }
 
-  #advanceRigidContacts() {
+  #advanceRigidContacts(checkPairs) {
     const { balls } = this;
+    const diameter = 2 * this.radius;
     this.#moveBalls(STEP);
     for (let pass = 0; pass < 3; pass++) {
-      for (let i = 0; i < balls.length; i++) {
-        const ball = balls[i];
-        if (ball.pocketed) continue;
-        for (let j = i + 1; j < balls.length; j++) {
-          if (!balls[j].pocketed) this.collideBalls(ball, balls[j], pass === 0);
+      let changed = false;
+      // Only the first pass covers a time interval. Later passes repair overlaps
+      // caused by a previous impulse or a cushion repositioning a ball.
+      const reach = pass === 0 ? diameter + 2 * MAX_BREAK_SPEED * STEP : diameter;
+      if (checkPairs) {
+        for (let i = 0; i < balls.length; i++) {
+          const ball = balls[i];
+          if (ball.pocketed) continue;
+          for (let j = i + 1; j < balls.length; j++) {
+            const other = balls[j];
+            if (other.pocketed || Math.abs(other.x - ball.x) > reach || Math.abs(other.z - ball.z) > reach) continue;
+            if (this.collideBalls(ball, other, pass === 0)) changed = true;
+          }
         }
       }
       for (const ball of balls) {
-        if (ball.pocketed) continue;
-        this.#collideCushions(ball, pass === 0 ? STEP : 0);
+        if (!ball.pocketed && this.#collideCushions(ball, pass === 0 ? STEP : 0)) changed = true;
       }
+      if (!changed) break;
+      checkPairs = true;
     }
   }
 
-  #hasDenseImpact() {
+  #contactMode() {
     const { balls, radius } = this;
     const diameter = 2 * radius;
     const reach = diameter + 2 * MAX_BREAK_SPEED * STEP;
+    let mode = FREE;
     const neighbourLimit = (diameter + 0.002) ** 2;
     for (let i = 0; i < balls.length; i++) {
       const ball = balls[i];
@@ -770,6 +785,9 @@ export class Physics {
         const dvx = other.vx - ball.vx;
         const dvz = other.vz - ball.vz;
         const dvy = other.vy - ball.vy;
+        // Reuse this scan to skip all pair work when no relative motion is
+        // possible nearby. Still repair resting overlaps and check flight.
+        if (dvx || dvz || dvy || dy || ball.vy || dx * dx + dz * dz < diameter * diameter) mode = RIGID;
         if (dx * dvx + dz * dvz + dy * dvy >= 0) continue;
         const endX = dx + dvx * STEP;
         const endZ = dz + dvz * STEP;
@@ -778,10 +796,10 @@ export class Physics {
         if (balls.some(neighbour => neighbour !== ball && neighbour !== other && !neighbour.pocketed &&
           (distanceSquared(neighbour, ball) + (neighbour.height - ball.height) ** 2 < neighbourLimit ||
             distanceSquared(neighbour, other) + (neighbour.height - other.height) ** 2 < neighbourLimit)))
-          return true;
+          return DENSE;
       }
     }
-    return false;
+    return mode;
   }
 
   #advanceDenseContacts() {
@@ -892,7 +910,7 @@ export class Physics {
       other.height = Math.max(other.dropPocket === null ? 0 : -Infinity, other.height + ny * correction);
     }
 
-    if (closingSpeed >= -EPSILON) return;
+    if (closingSpeed >= -EPSILON) return true;
     const delta = collisionImpulse(this.radius, ball, other, nx, ny, nz, closingSpeed, impulse);
     ball.vx -= delta.vx;
     ball.vy -= delta.vy;
@@ -908,6 +926,7 @@ export class Physics {
     other.wz += delta.wz;
 
     this.#reportBallImpact(ball, other, closingSpeed);
+    return true;
   }
 
   #reportBallImpact(ball, other, closingSpeed, newContact = true) {
@@ -925,7 +944,9 @@ export class Physics {
     const innerZ = this.halfWidth - this.radius;
     if (Math.abs(ball.x) < innerX && Math.abs(ball.z) < innerZ &&
         (!dt || (Math.abs(ball.previousX) < innerX && Math.abs(ball.previousZ) < innerZ))) return;
+    const { x, z } = ball;
     for (const cushion of this.cushions) this.collideCushion(ball, cushion, dt);
+    return x !== ball.x || z !== ball.z;
   }
 
   collideCushion(ball, cushion, dt) {
