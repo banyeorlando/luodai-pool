@@ -69,6 +69,28 @@ function rayCircle(origin, direction, center, radius) {
   return Math.max(0, projection - Math.sqrt(discriminant));
 }
 
+// Both endpoints can be clear on a fast, thin cut. Solve backwards along the
+// actual relative displacement, including elevation, to recover first touch.
+function crossedContact(ball, other, dx, dy, dz, squared, diameter) {
+  const sx = dx - (other.previousX - ball.previousX);
+  const sy = dy - (other.previousHeight - ball.previousHeight);
+  const sz = dz - (other.previousZ - ball.previousZ);
+  const projection = dx * sx + dy * sy + dz * sz;
+  const travel2 = sx * sx + sy * sy + sz * sz;
+  if (projection <= 0 || projection >= travel2) return null;
+  const discriminant = projection * projection - travel2 * (squared - diameter * diameter);
+  // Match the aim ray's tangent tolerance in squared distance.
+  if (discriminant <= travel2 * EPSILON * diameter) return null;
+  const fraction = (projection + Math.sqrt(discriminant)) / travel2;
+  if (fraction > 1 + EPSILON) return null;
+  return {
+    nx: (dx - sx * fraction) / diameter,
+    ny: (dy - sy * fraction) / diameter,
+    nz: (dz - sz * fraction) / diameter,
+    rewind: fraction * STEP,
+  };
+}
+
 function jawTravel(jaw, x, z) {
   return (x - jaw.x) * jaw.dx + (z - jaw.z) * jaw.dz;
 }
@@ -720,7 +742,7 @@ export class Physics {
         const ball = balls[i];
         if (ball.pocketed) continue;
         for (let j = i + 1; j < balls.length; j++) {
-          if (!balls[j].pocketed) this.collideBalls(ball, balls[j]);
+          if (!balls[j].pocketed) this.collideBalls(ball, balls[j], pass === 0);
         }
       }
       for (const ball of balls) {
@@ -819,21 +841,26 @@ export class Physics {
     }
   }
 
-  collideBalls(ball, other) {
+  collideBalls(ball, other, sweep = false) {
     const diameter = 2 * this.radius;
     const dx = other.x - ball.x;
     const dz = other.z - ball.z;
     const dy = other.height - ball.height;
     const squared = dx * dx + dz * dz + dy * dy;
-    if (squared >= diameter * diameter) return;
+    let crossing = null;
+    if (squared >= diameter * diameter) {
+      if (!sweep) return;
+      crossing = crossedContact(ball, other, dx, dy, dz, squared, diameter);
+      if (!crossing) return;
+    }
 
     const dvx = other.vx - ball.vx;
     const dvz = other.vz - ball.vz;
     const dvy = other.vy - ball.vy;
     const speedSquared = dvx * dvx + dvz * dvz + dvy * dvy;
     const projection = dx * dvx + dz * dvz + dy * dvy;
-    let rewind = Infinity;
-    if (speedSquared > EPSILON) {
+    let rewind = crossing?.rewind ?? Infinity;
+    if (!crossing && speedSquared > EPSILON) {
       const discriminant =
         projection * projection +
         speedSquared * (diameter * diameter - squared);
@@ -846,7 +873,9 @@ export class Physics {
     let nx = distance > EPSILON ? dx / distance : 1;
     let nz = distance > EPSILON ? dz / distance : 0;
     let ny = distance > EPSILON ? dy / distance : 0;
-    if (swept) {
+    if (crossing) {
+      ({ nx, ny, nz } = crossing);
+    } else if (swept) {
       nx = (dx - dvx * rewind) / diameter;
       nz = (dz - dvz * rewind) / diameter;
       ny = (dy - dvy * rewind) / diameter;
