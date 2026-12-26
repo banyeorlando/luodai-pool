@@ -1,4 +1,5 @@
 export function bindStrokeInput(button, { begin, current, draw, impact, release, activate }) {
+  let pressedAt;
   const gestureFor = (event) => {
     const hold = current();
     return hold?.kind === 'pointer' && hold.id === event.pointerId ? hold.gesture : null;
@@ -19,7 +20,10 @@ export function bindStrokeInput(button, { begin, current, draw, impact, release,
   }
 
   button.addEventListener('pointerdown', (event) => {
-    if (event.isPrimary && event.button === 0 && begin(event)) button.setPointerCapture(event.pointerId);
+    if (event.isPrimary && event.button === 0 && begin(event)) {
+      pressedAt = event.timeStamp;
+      button.setPointerCapture(event.pointerId);
+    }
   });
   button.addEventListener('pointermove', move);
   button.addEventListener('pointerup', (event) => {
@@ -28,7 +32,9 @@ export function bindStrokeInput(button, { begin, current, draw, impact, release,
     const { left, right, top, bottom } = button.getBoundingClientRect();
     const near = event.clientX >= left - 16 && event.clientX <= right + 16 &&
       event.clientY >= top - 16 && event.clientY <= bottom + 16;
-    release(!gesture.active && near);
+    // Processing a queued release late must not turn a tap into a power shot.
+    const duration = event.timeStamp - pressedAt;
+    release(!gesture.active && near, duration >= 0 ? duration : undefined);
   });
   const cancel = (event) => {
     if (gestureFor(event)) release(false);

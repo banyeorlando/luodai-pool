@@ -311,9 +311,9 @@ function beginCharge(kind, id = null, pointer = null) {
   return true;
 }
 
-function endCharge(accept) {
+function endCharge(accept, duration) {
   if (!hold) return;
-  const now = performance.now();
+  const now = Number.isFinite(duration) ? hold.started + duration : performance.now();
   const power = chargePower(now);
   const draw = chargeDraw(now, power);
   hold = null;

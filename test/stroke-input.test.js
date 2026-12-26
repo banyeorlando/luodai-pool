@@ -16,6 +16,7 @@ function fixture() {
   const game = new Game('nine');
   let held = null;
   let taps = 0;
+  const durations = [];
   let cancels = 0;
   let draws = 0;
   const contacts = [];
@@ -31,7 +32,8 @@ function fixture() {
       held = null;
       game.strike(powerFromCueSpeed(motion.speed, 0, true), 0, 0, motion);
     },
-    release: accepted => {
+    release: (accepted, duration) => {
+      if (accepted) durations.push(duration);
       held = null;
       if (accepted) {
         taps++;
@@ -46,7 +48,7 @@ function fixture() {
     Object.defineProperties(event, Object.fromEntries(Object.entries(attributes).map(([key, value]) => [key, { value }])));
     button.dispatchEvent(event);
   };
-  return { button, game, dispatch, contacts, counts: () => ({ taps, cancels, draws }) };
+  return { button, game, dispatch, contacts, durations, counts: () => ({ taps, cancels, draws }) };
 }
 
 test('the normal button adapter consumes coalesced points, triggers the solver and ignores the same release', () => {
@@ -90,4 +92,17 @@ test('the same button retains a tap and cancels pointer loss', () => {
   second.dispatch('pointerup', 240, 200);
   assert.equal(second.game.inShot, false);
   assert.equal(second.counts().cancels, 1);
+});
+
+test('use contact duration even if the main thread receives the release late', t => {
+  for (const span of [0, 58, 125, 680]) {
+    const {dispatch,durations}=fixture();
+    const clock=t.mock.method(performance,'now',()=>1000);
+    dispatch('pointerdown',250,990);
+    dispatch('pointerdown',250,998,{pointerId:45,isPrimary:false});
+    clock.mock.mockImplementation(()=>2200);
+    dispatch('pointerup',250,990+span);
+    assert.deepEqual(durations,[span]);
+    clock.mock.restore();
+  }
 });
