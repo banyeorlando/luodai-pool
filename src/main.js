@@ -4,7 +4,7 @@ import {
 import { ballName, createBallPicker, showBalls } from './ball-view.js';
 import { ComputerTurn } from './computer-turn.js';
 import { Game } from './game.js';
-import { ImpactAudio } from './impact-audio.js';
+import { ImpactAudio, shotFeedback } from './impact-audio.js';
 import { ManualStroke, MAX_MANUAL_GAP } from './manual-stroke.js';
 import { createMatchSetup, matchChange } from './match-setup.js';
 import { manageOfflineApp } from './offline-app.js';
@@ -94,6 +94,7 @@ const freeLayoutKey = 'luodai.free-layout.v1';
 const replay = createReplayView(byId('replay-controls'), {
   onChange: () => { dirty = true; },
   onClose: finishReplay,
+  onInterrupt: () => impactAudio.stop(),
   onImpact: (event, time, rate) => playSound(event.kind, event.strength, event, time, rate),
 });
 const viewButtons = [...document.querySelectorAll('[data-view]')];
@@ -537,7 +538,7 @@ function resetAimInteraction() {
   aimLocked = false;
   aimPreview = null;
   manualImpactTime = null;
-  impactAudio.stopRolling();
+  impactAudio.stop();
   scene?.stopCameraTransition();
 }
 
@@ -746,7 +747,7 @@ function beginReplay() {
 }
 
 function finishReplay() {
-  impactAudio.stopRolling();
+  impactAudio.stop();
   scene.stopCameraTransition();
   setStance(beforeReplay.stance);
   setView(beforeReplay.view);
@@ -1369,11 +1370,11 @@ bindStrokeInput(shootButton, {
 });
 
 window.addEventListener('blur', () => endCharge(false));
-window.addEventListener('pagehide', () => rememberRack());
+window.addEventListener('pagehide', () => { impactAudio.stop(); rememberRack(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     endCharge(false);
-    impactAudio.stopRolling();
+    impactAudio.stop();
   }
 });
 window.addEventListener('keydown', (event) => {
@@ -1730,17 +1731,53 @@ byId('rematch').addEventListener('click', () => {
   if (room) room.send({ type: 'rematch' });
   else start(game.match.mode);
 });
-function toggleSound() {
-  impactAudio.enabled = !impactAudio.enabled;
-  if (!impactAudio.enabled) impactAudio.stopRolling();
-  for (const button of [byId('sound'), byId('sound-toggle')]) {
+const soundButtons = [byId('sound'), byId('sound-toggle')];
+function syncSoundButtons() {
+  const volume = Math.round(impactAudio.volume * 100);
+  for (const button of soundButtons) {
     button.setAttribute('aria-pressed', impactAudio.enabled);
+    button.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown');
+    button.title = '开关音效 · 音量 ' + volume + '% · ↑↓ 调节';
+    button.setAttribute('aria-description', button.title);
   }
   byId('sound').querySelector('span').textContent = impactAudio.enabled ? '音效开' : '音效关';
-  impactAudio.unlock();
 }
-byId('sound').addEventListener('click', toggleSound);
-byId('sound-toggle').addEventListener('click', toggleSound);
+
+for (const button of soundButtons) {
+  button.addEventListener('click', () => {
+    impactAudio.enabled = !impactAudio.enabled;
+    syncSoundButtons();
+    if (impactAudio.enabled) {
+      impactAudio.unlock();
+      impactAudio.feedback('menu');
+    }
+  });
+  button.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    event.preventDefault();
+    const step = event.key === 'ArrowUp' ? 1 : -1;
+    impactAudio.volume = Math.max(1, Math.round(impactAudio.volume * 10) + step) / 10;
+    syncSoundButtons();
+    impactAudio.unlock();
+    impactAudio.feedback('menu');
+  });
+}
+syncSoundButtons();
+
+// Also unlock for spectators joining a room before the first local shot.
+const unlockFromGesture = event => {
+  if (event.isTrusted && !event.repeat && !event.target.closest?.('#sound, #sound-toggle')) impactAudio.unlock();
+};
+document.addEventListener('pointerup', unlockFromGesture, true);
+document.addEventListener('keydown', unlockFromGesture, true);
+document.addEventListener('click', event => {
+  const button = event.target.closest?.('button');
+  if (!event.isTrusted || !button || button.disabled) return;
+  if (button.matches('#menu-trigger, #menu-match, #match-trigger, #match-apply, #room-open, ' +
+      '#practice-menu, #practice-toggle, #practice-demo, #practice-retry, [data-matchup], [data-mode]')) {
+    impactAudio.feedback('menu');
+  }
+});
 byId('help').addEventListener('click', () => {
   endCharge(false);
   const mode = game.match.mode;
@@ -1809,6 +1846,10 @@ function frame(now) {
     hold.draw = draw;
   }
   if (finished) {
+    if (!practice) {
+      const seat = room ? room.seat : matchup === 'computer' ? 0 : null;
+      impactAudio.feedback(shotFeedback(game.match, player, seat));
+    }
     if (room) syncRoom();
     else if (practice) recordPracticeShot();
     else if (game.match.winner !== null) wins[matchup][game.match.mode][game.match.winner]++;

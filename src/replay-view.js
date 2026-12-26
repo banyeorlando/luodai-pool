@@ -10,7 +10,7 @@ function pocketDescent(shot) {
   return shot.frames[aboveSlate + 1]?.time ?? confirmed;
 }
 
-export function createReplayView(panel, { onChange, onClose, onImpact }) {
+export function createReplayView(panel, { onChange, onClose, onImpact, onInterrupt }) {
   const byId = id => panel.querySelector('#' + id);
   const play = byId('replay-play');
   const scrub = byId('replay-time');
@@ -35,6 +35,7 @@ export function createReplayView(panel, { onChange, onClose, onImpact }) {
   }
 
   function load(index) {
+    onInterrupt?.();
     const { shot } = clips[index];
     playback = new ReplayPlayback(shot, Number(rate.value));
     const { launchSpeed, distance, apex } = shot.metrics;
@@ -72,6 +73,7 @@ export function createReplayView(panel, { onChange, onClose, onImpact }) {
   }
 
   const seek = (time) => {
+    onInterrupt?.();
     playback.playing = false;
     playback.seek(time);
     updateControls();
@@ -80,12 +82,16 @@ export function createReplayView(panel, { onChange, onClose, onImpact }) {
   for (const mark of marks) mark.addEventListener('click', () => seek(Number(mark.value)));
   scrub.addEventListener('input', () => seek(Number(scrub.value) / 1000 * playback.shot.duration));
   picker.addEventListener('change', () => load(Number(picker.value)));
-  rate.addEventListener('change', () => { playback.rate = Number(rate.value); });
+  rate.addEventListener('change', () => {
+    onInterrupt?.();
+    playback.rate = Number(rate.value);
+  });
   trail.addEventListener('click', () => {
     trail.setAttribute('aria-pressed', trail.getAttribute('aria-pressed') !== 'true');
     onChange();
   });
   play.addEventListener('click', () => {
+    onInterrupt?.();
     if (playback.time >= playback.shot.duration) playback.seek(0);
     playback.playing = !playback.playing;
     updateControls();

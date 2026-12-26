@@ -11,7 +11,10 @@ Creative Commons Attribution 4.0 International
 https://creativecommons.org/licenses/by/4.0/
 
 The game uses trimmed excerpts of these recordings, mixed to mono,
-filtered, level-matched and arranged by impact strength.
+filtered, level-matched, arranged by impact strength and mixed with
+original OpenAI Sound effects. Cue, ball and break sounds incorporate
+KVV Audio samples. Cushion, landing, pocket, cloth and interface effects
+are edited from original OpenAI Sound generations.
 
 Three.js 0.187.0
 

@@ -93,15 +93,39 @@ try {
   if(!process.argv.includes('--quick'))await snap('match');
   await tap('[data-mode="eight"]');await tap('[data-matchup="local"]');await tap('#match-apply');
   assert.match(await page.locator('#current-match').innerText(),/八球.*本地/);
-  for(let i=0;i<4;i++){
+  // Optional within-page control. Prime the same renderer and physics first,
+  // then alternate audio in ABBA / BAAB order on identical preset breaks.
+  const paired=process.argv.includes('--sound-pairs');
+  const plan=paired?[1,1,1,1,1,0,0,1,0,1,1,0]:[1,1,1,1];
+  if(paired) {
+    assert.ok(process.argv.includes('--preset'));
+    result.sound=[];
+    await page.evaluate(()=>{
+      window.audioTiming=[];
+      for(const [proto,names] of [
+        [BaseAudioContext.prototype,['createGain','createStereoPanner','createBufferSource','createBiquadFilter']],
+        [AudioBufferSourceNode.prototype,['start']],
+      ])for(const name of names){
+        const original=proto[name];
+        proto[name]=function(...args){
+          const start=performance.now(), value=original.apply(this,args);
+          window.audioTiming.push([name,performance.now()-start]);
+          return value;
+        };
+      }
+    });
+  }
+  for(let i=0;i<plan.length;i++){
     if(i){
-      await tap('#menu-trigger');await tap('#restart');
+      await tap('#menu-trigger');
+      if(plan[i]!==plan[i-1])await tap('#sound');
+      await tap('#restart');
       await page.locator('#table-confirm').waitFor();
       await tap('#table-confirm button[value="confirm"]');
       await page.waitForFunction(()=>document.querySelector('#stage-caption').textContent.includes('开球'));
     }
     await settle();
-    await page.evaluate(()=>{metrics.frames=[];metrics.long=[]});
+    await page.evaluate(()=>{metrics.frames=[];metrics.long=[];if(window.audioTiming)audioTiming.length=0});
     // Native keyboard activation skips the hold-to-charge clock. Keep the
     // touch path as a separate diagnostic when a busy tab delays pointerup.
     if(process.argv.includes('--preset'))await page.locator('#shoot').press('Enter');
@@ -109,6 +133,16 @@ try {
     await page.waitForFunction(()=>metrics.frames.length>1);
     await page.waitForFunction(()=>!document.querySelector('#replay-open').disabled);
     const measured=await page.evaluate(()=>({frames:metrics.frames,long:metrics.long}));
+    if(paired) {
+      const enabled=await page.getAttribute('#sound','aria-pressed')==='true';
+      const audio=await page.evaluate(()=>({
+        sources:audioTiming.filter(([name])=>name==='start').length,
+        cost:audioTiming.reduce((n,[,dt])=>n+dt,0),max:Math.max(0,...audioTiming.map(([,dt])=>dt)),
+      }));
+      assert.equal(+enabled,plan[i]);
+      assert.equal(audio.sources>0,enabled);
+      result.sound.push({enabled,...audio});
+    }
     result.frames.push(measured.frames);
     result.tasks.push(measured.long);
     result.shots.push(await page.evaluate(()=>['stage-caption','target-balls','turn-detail'].map(id=>document.getElementById(id).textContent)));
@@ -116,6 +150,11 @@ try {
   }
   if(process.argv.includes('--preset'))for(const shot of result.shots)assert.deepEqual(shot,result.shots[0]);
   result.cold=report(result.frames[0]);result.warm=report(result.frames.slice(1).flat());
+  if(paired) {
+    const summary=enabled=>report(result.frames.slice(4).filter((_,i)=>Boolean(plan[i+4])===enabled).flat());
+    result.paired={on:summary(true),off:summary(false)};
+    console.error('paired',result.paired);
+  }
   await tap('#replay-open');await page.waitForFunction(()=>Number(document.querySelector('#replay-time').value)>0);
   if(!process.argv.includes('--quick')){
     await snap('replay');
