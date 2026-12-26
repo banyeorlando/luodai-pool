@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="player" viewBox="0 0 24 24">
+    <circle cx="12" cy="8" r="4"/><path d="M4.5 20v-1c0-3 3.4-5 7.5-5s7.5 2 7.5 5v1"/>
+  </symbol>
+  <symbol id="cpu" viewBox="0 0 24 24">
+    <rect x="4" y="7" width="16" height="13" rx="4"/><path d="M12 7V3m-1 0h2M9 12v2m6-2v2M2 12v3m20-3v3M10 17h4"/>
+  </symbol>
+  <symbol id="practice" viewBox="0 0 24 24">
+    <path d="M9.8 3.8a8.5 8.5 0 1 0 10.4 10.4M10 8a4.5 4.5 0 1 0 6 6m-4-2 5-5m-1 1V5l4-3v3h3l-4 3Z"/>
+  </symbol>
+  <symbol id="sound" viewBox="0 0 24 24">
+    <path d="M3 9v6h4l5 4V5L7 9zm13-.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"/>
+  </symbol>
+  <symbol id="mute" viewBox="0 0 24 24">
+    <path d="M3 9v6h4l5 4V5L7 9zm13 1 5 5m-5 0 5-5"/>
+  </symbol>
+  <symbol id="menu" viewBox="0 0 24 24">
+    <path d="M3 6h18M3 12h18M3 18h18"/>
+  </symbol>
+  <symbol id="top" viewBox="0 0 24 24">
+    <rect width="20" height="14" x="2" y="5" rx="3"/><path d="M8 5v14"/><circle cx="15" cy="12" r="1.6"/>
+  </symbol>
+  <symbol id="eye" viewBox="0 0 24 24">
+    <path d="M2 12c5-9.5 15-9.5 20 0-5 9.5-15 9.5-20 0Z"/><circle cx="12" cy="12" r="3.1"/>
+  </symbol>
+  <symbol id="walk" viewBox="0 0 24 24">
+    <path d="M15.5 7.4c3.8.8 6.5 2.6 6.5 4.9 0 3-4.5 5.3-10 5.3s-10-2.3-10-5.3C2 10 4.8 8 9 7.4M6 4l3.5 3.3L7 11"/>
+  </symbol>
+  <symbol id="height" viewBox="0 0 24 24"><path d="M6 10l6-6 6 6M12 4v13M4 20h16"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+  <symbol id="shrink" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></symbol>
+  <symbol id="replay" viewBox="0 0 24 24">
+    <path d="M3 11a9 9 0 1 1 2 7M2 5v6h5"/><path d="M10 8.5v7L16 12Z" fill="currentColor" stroke="none"/>
+  </symbol>
+  <symbol id="guide" viewBox="0 0 24 24"><circle cx="5" cy="18" r="3"/><path d="m9 14 2-2m3-3 5-5m-6 0h6v6"/></symbol>
+  <symbol id="aim" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="7.8"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>
+  </symbol>
+  <symbol id="move" viewBox="0 0 24 24"><path d="M2 12h20M12 2v20M9 5l3-3 3 3m4 4 3 3-3 3m-4 4-3 3-3-3m-4-4-3-3 3-3"/></symbol>
+  <symbol id="angle" viewBox="0 0 24 24"><path d="M21 18H3L18 5M11 11c2 1.5 3 4 3 7"/></symbol>
+  <symbol id="cue" viewBox="0 0 24 24"><path fill="currentColor" d="m2.5 19.5 13-12 1 1-12 13Z"/><circle cx="20" cy="4" r="2.8" fill="currentColor"/></symbol>
+  <symbol id="left" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></symbol>
+  <symbol id="mouse" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></symbol>
+  <symbol id="bolt" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7Z"/></symbol>
+  <symbol id="reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></symbol>
+  <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.8c-1 .4-1 1.1-1 2.2m0 2.8v.2"/></symbol>
+  <symbol id="room" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1c0-3 3-5 7-5s7 2 7 5v1M16 5a3.3 3.3 0 0 1 0 6m2 4c3 .8 4 2.4 4 5"/></symbol>
+</svg>

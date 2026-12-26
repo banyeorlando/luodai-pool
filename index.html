@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#11161a" />
+    <meta name="description" content="在 3D 中式球台上进行八球、九球的本地双人和人机对局。" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch.png" />
+    <title>落袋 · 3D 中式台球</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand">
+          <svg class="brand-mark" aria-hidden="true" viewBox="0 0 46 38" fill="currentColor">
+            <path d="M.5 19 16 16v5zm3-7 17-4-4 5zm0 14 12-1 5 5Z"/>
+            <circle cx="27" cy="19" r="16" fill="#151a1d" stroke="currentColor" stroke-width="3"/>
+            <g transform="rotate(20 27 19)">
+              <circle cx="27" cy="19" r="11.5"/>
+              <path fill="#121619" fill-rule="evenodd" d="M27 11.5c-5.5 0-6.6 5-3.3 7-4.1 2-2.4 8 3.3 8s7.4-6 3.3-8c3.3-2 2.2-7-3.3-7Zm0 2.6a1.7 1.7 0 1 0 .01 3.4 1.7 1.7 0 1 0-.01-3.4Zm0 5.8a2 2 0 1 0 .01 4 2 2 0 1 0-.01-4Z"/>
+            </g>
+          </svg>
+          <h1 class="brand-name">落袋</h1>
+          <button type="button" class="match-trigger" id="match-trigger" aria-haspopup="dialog" aria-controls="match-select">
+            <span id="current-match">中式九球 · 人机对战</span><span class="chevron" aria-hidden="true"></span>
+          </button>
+        </div>
+        <div class="scoreboard" role="group" aria-label="当前球局">
+          <div class="player" data-player="0" aria-current="true">
+            <span class="avatar"><svg class="icon icon-player" aria-hidden="true"><use href="./icons/play.svg#player"/></svg></span>
+            <div class="player-name"><strong>你</strong><span class="group" hidden></span></div>
+            <div class="score"><strong>0</strong><span class="visually-hidden">胜局</span></div>
+          </div>
+          <span class="score-separator" aria-hidden="true">:</span>
+          <div class="player" data-player="1">
+            <span class="avatar"><svg class="icon icon-cpu" aria-hidden="true"><use href="./icons/play.svg#cpu"/></svg><svg class="icon icon-player" aria-hidden="true"><use href="./icons/play.svg#player"/></svg></span>
+            <div class="player-name"><strong>电脑</strong><span class="group" hidden></span></div>
+            <div class="score"><strong>0</strong><span class="visually-hidden">胜局</span></div>
+          </div>
+          <div class="practice-score" id="practice-score" hidden>
+            <svg class="icon icon-practice" aria-hidden="true"><use href="./icons/play.svg#practice"/></svg><h2 id="practice-heading"></h2><output id="practice-progress"></output>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="app-install" class="quiet" hidden>安装</button>
+          <button type="button" id="app-update" class="quiet" hidden>更新</button>
+          <button type="button" id="practice-toggle" class="quiet" aria-pressed="false"><svg class="icon icon-practice" aria-hidden="true"><use href="./icons/play.svg#practice"/></svg><span>练习室</span></button>
+          <button type="button" class="icon-button" id="sound-toggle" aria-pressed="true" aria-label="音效" title="开关音效"><svg class="icon icon-sound" aria-hidden="true"><use href="./icons/play.svg#sound"/></svg><svg class="icon icon-mute" aria-hidden="true"><use href="./icons/play.svg#mute"/></svg></button>
+          <button type="button" class="icon-button" id="menu-trigger" aria-label="菜单" title="游戏菜单" aria-haspopup="dialog" aria-controls="game-menu"><svg class="icon icon-menu" aria-hidden="true"><use href="./icons/play.svg#menu"/></svg></button>
+        </div>
+      </div>
+    </header>
+    <main class="layout" id="layout">
+      <section class="play" aria-label="球台与击球控制">
+        <div class="view-toolbar">
+          <div class="camera-switch" role="group" aria-label="镜头视角" aria-keyshortcuts="T">
+            <button type="button" data-view="top" aria-pressed="true" title="俯视 (T)"><svg class="icon icon-top" aria-hidden="true"><use href="./icons/play.svg#top"/></svg>俯视</button>
+            <button type="button" data-view="first" aria-pressed="false" title="第一人称 (T)"><svg class="icon icon-eye" aria-hidden="true"><use href="./icons/play.svg#eye"/></svg>第一人称</button>
+          </div>
+          <button type="button" class="quiet" id="stance" aria-pressed="false" aria-label="抬头观察" title="抬头观察" hidden><svg class="icon icon-height" aria-hidden="true"><use href="./icons/play.svg#height"/></svg><span>抬头观察</span></button>
+          <button type="button" class="quiet" id="walk-view" aria-keyshortcuts="V" aria-pressed="false" hidden><svg class="icon icon-walk" aria-hidden="true"><use href="./icons/play.svg#walk"/></svg><span>绕台观察</span></button>
+          <div class="view-actions">
+            <label class="guide-mode" id="guide-mode"><svg class="icon icon-guide" aria-hidden="true"><use href="./icons/play.svg#guide"/></svg><span>辅助线</span>
+              <select id="guide" aria-label="辅助线模式">
+                <option value="enhanced">增强</option><option value="classic">经典</option><option value="off">关闭</option>
+              </select>
+              <span class="chevron" aria-hidden="true"></span>
+            </label>
+            <button type="button" class="quiet" id="immersive" aria-label="沉浸" aria-pressed="false" aria-keyshortcuts="F" title="沉浸 (F)"><svg class="icon icon-expand" aria-hidden="true"><use href="./icons/play.svg#expand"/></svg><svg class="icon icon-shrink" aria-hidden="true"><use href="./icons/play.svg#shrink"/></svg><span>沉浸</span></button>
+          </div>
+        </div>
+        <div class="stage">
+          <div class="scene" id="scene" tabindex="0" aria-label="3D 台球桌，可用方向键瞄准"></div>
+          <div class="scene-error" id="scene-error" hidden>此浏览器无法启动 3D 球台。请在支持 WebGL 2 的浏览器中打开。</div>
+          <div id="win" class="win" role="status" hidden>
+            <p>本局结束</p>
+            <h2 id="winner">玩家 1 获胜</h2>
+            <p id="win-detail"></p>
+            <button type="button" class="primary" id="rematch">再来一局</button>
+          </div>
+        </div>
+        <div class="table-strip">
+          <div class="table-feedback">
+            <div class="prediction" id="prediction" hidden><svg class="icon icon-aim" aria-hidden="true"><use href="./icons/play.svg#aim"/></svg><output id="aim-status" aria-live="off"></output></div>
+            <div id="guide-key" class="guide-key" role="group" aria-label="增强辅助线图例" hidden>
+              <span class="stop-key">母球停点</span><span class="bank-key">翻袋路线</span>
+            </div>
+          </div>
+          <button type="button" class="quiet" id="replay-open" aria-keyshortcuts="R" title="单杆回放 (R)" disabled><svg class="icon icon-replay" aria-hidden="true"><use href="./icons/play.svg#replay"/></svg>单杆回放</button>
+          <div class="table-hint" id="table-hint"><svg class="icon icon-mouse" aria-hidden="true"><use href="./icons/play.svg#mouse"/></svg><span id="aim-hint"></span></div>
+        </div>
+        <aside class="shot-dock" aria-label="本杆操作">
+          <section class="turn-panel" id="turn-panel" aria-label="本杆目标">
+            <div class="turn-head">
+              <h2 id="stage-caption" role="status">你开球</h2>
+              <button type="button" class="quiet" id="break-placement" aria-pressed="false" hidden><svg class="icon icon-move" aria-hidden="true"><use href="./icons/play.svg#move"/></svg><span>摆白球</span></button>
+            </div>
+            <ul id="target-balls" class="ball-list" aria-label="目标球"></ul>
+            <p id="target-label"></p>
+          </section>
+          <section class="practice-panel" id="practice-panel" aria-label="练习面板" hidden>
+            <div class="practice-tabs" role="group" aria-label="练习方式">
+              <button type="button" id="practice-special" aria-pressed="true">专项练习</button>
+              <button type="button" id="practice-free" aria-pressed="false">自由摆球</button>
+            </div>
+            <div id="practice-special-options">
+              <label class="field-row" for="practice-drills">项目 <select id="practice-drills"></select></label>
+            </div>
+            <div class="guidance" aria-live="polite">
+              <h3 id="practice-objective"></h3>
+              <p id="practice-tip"></p>
+            </div>
+            <div id="free-editor" hidden>
+              <div class="ball-picker" id="ball-picker" role="group" aria-label="选择摆放的球"></div>
+              <div class="practice-panel-actions">
+                <button type="button" id="free-remove" class="quiet">移除这颗球</button>
+                <button type="button" id="free-start" class="primary">开始试打</button>
+              </div>
+              <output id="free-status" role="status"></output>
+            </div>
+            <div class="practice-panel-actions">
+              <button type="button" id="practice-demo" class="quiet">载入示范参数</button>
+              <button type="button" id="practice-reset" class="quiet">重开本项</button>
+              <button type="button" id="practice-rerack" class="quiet" hidden>换一副球堆</button>
+              <button type="button" id="free-edit" class="quiet" hidden>编辑球形</button>
+            </div>
+          </section>
+          <div id="practice-result" class="practice-result" hidden aria-live="polite">
+            <div>
+              <strong id="practice-result-title"></strong>
+              <p id="practice-result-detail"></p>
+              <p id="practice-metrics"></p>
+            </div>
+            <div class="practice-result-actions">
+              <button type="button" id="practice-retry" class="quiet">重打上一杆</button>
+              <button type="button" id="practice-next" class="primary" hidden>下一项</button>
+            </div>
+          </div>
+          <div class="shot-panel" id="shot-panel">
+            <div class="cue-controls" id="cue-controls" role="group" aria-label="出杆参数">
+              <div class="cue-side">
+                <button type="button" id="strike-pad" class="strike-pad" aria-label="白球击点，中杆" title="点击或拖动击点，方向键微调，Home 复位">
+                  <span class="strike-ring" aria-hidden="true"></span><span class="strike-dot" aria-hidden="true"></span>
+                </button>
+                <div class="tip-info">
+                  <span>白球击点</span>
+                  <output id="spin-label">中杆</output>
+                  <button type="button" id="spin-reset" class="icon-button" aria-label="白球击点复位" title="复位" hidden><svg class="icon icon-reset" aria-hidden="true"><use href="./icons/play.svg#reset"/></svg></button>
+                </div>
+                <button type="button" class="angle-toggle" id="angle-toggle" aria-label="架杆" aria-expanded="false" aria-controls="cue-angle-panel" aria-describedby="elevation-value">
+                  <svg class="icon icon-angle" aria-hidden="true"><use href="./icons/play.svg#angle"/></svg>架杆
+                  <span id="elevation-value">自动</span><span class="chevron" aria-hidden="true"></span>
+                </button>
+              </div>
+              <div class="cue-angle-controls" id="cue-angle-panel" hidden>
+                <label for="cue-elevation">仰角</label>
+                <input type="range" id="cue-elevation" min="0" max="52" value="0" step="1" aria-describedby="elevation-hint" />
+                <button type="button" class="quiet" id="elevation-reset">自动</button>
+                <p class="visually-hidden" id="elevation-hint">抬杆向下击球可让白球跳起。小角度加塞能打出弧线。</p>
+              </div>
+              <div class="aim-steps" role="group" aria-labelledby="dial-title">
+                <div class="control-heading"><span id="dial-title"><svg class="icon icon-aim" aria-hidden="true"><use href="./icons/play.svg#aim"/></svg>微调瞄准</span><span class="dial-hint">左右滑动</span></div>
+                <div class="dial">
+                  <button type="button" data-aim-step="-1" aria-label="向左微调瞄准"><svg class="icon icon-left" aria-hidden="true"><use href="./icons/play.svg#left"/></svg></button>
+                  <div id="aim-dial" aria-hidden="true" title="左右拖动微调瞄准"></div>
+                  <button type="button" data-aim-step="1" aria-label="向右微调瞄准"><svg class="icon icon-right" aria-hidden="true"><use href="./icons/play.svg#right"/></svg></button>
+                </div>
+              </div>
+              <div class="strength">
+                <div class="control-heading">
+                  <label for="power"><svg class="icon icon-bolt" aria-hidden="true"><use href="./icons/play.svg#bolt"/></svg>力度</label>
+                  <output id="power-value" for="power" aria-live="off">93%</output>
+                </div>
+                <input type="range" id="power" min="5" max="100" value="93" step="1" />
+              </div>
+            </div>
+            <div class="shoot-control" id="shoot-control">
+              <button type="button" class="primary shoot" id="shoot" aria-keyshortcuts="Space" aria-describedby="shoot-hint">
+                <svg class="icon icon-cue" aria-hidden="true"><use href="./icons/play.svg#cue"/></svg><span id="shoot-label">开球</span><kbd aria-hidden="true">空格</kbd>
+              </button>
+              <span class="shoot-hint" id="shoot-hint">长按蓄力 · 下拉再上推</span>
+            </div>
+          </div>
+          <div class="walk-controls" id="walk-controls" hidden>
+            <div class="aim-adjust" role="group" aria-label="沿台边移动">
+              <button type="button" data-walk-step="-1" aria-label="沿台边向左移动"><svg class="icon icon-left" aria-hidden="true"><use href="./icons/play.svg#left"/></svg></button>
+              <button type="button" id="walk-crouch" aria-keyshortcuts="C">低身看球</button>
+              <button type="button" data-walk-step="1" aria-label="沿台边向右移动"><svg class="icon icon-right" aria-hidden="true"><use href="./icons/play.svg#right"/></svg></button>
+            </div>
+            <p id="walk-hint">左右拖动绕台，上下调整视线。点台面看过去，按 Esc 返回。</p>
+          </div>
+          <section class="replay-controls" id="replay-controls" aria-label="单杆回放控制" hidden>
+            <div class="replay-header">
+              <label for="replay-clip">单杆回放</label>
+              <select id="replay-clip" aria-label="选择回放的一杆"></select>
+              <button id="replay-close" type="button" class="quiet">退出回放</button>
+            </div>
+            <div class="replay-track">
+              <button id="replay-play" class="quiet" type="button">暂停</button>
+              <input id="replay-time" type="range" min="0" max="1000" value="0" aria-label="回放进度" />
+              <output id="replay-time-value" for="replay-time"></output>
+              <select id="replay-speed" aria-label="回放速度">
+                <option value="0.25">0.25×</option>
+                <option value="0.5" selected>0.5×</option>
+                <option value="1">1×</option>
+              </select>
+            </div>
+            <div class="replay-markers" aria-label="回放时间点">
+              <button type="button" data-replay-mark="impact" class="quiet">出杆</button>
+              <button type="button" data-replay-mark="contact" class="quiet">第一次碰球</button>
+              <button type="button" data-replay-mark="rail" class="quiet">首次碰库</button>
+              <button type="button" data-replay-mark="pocket" class="quiet">首次落袋</button>
+              <button type="button" id="replay-trail" class="quiet" aria-pressed="true">白球轨迹</button>
+            </div>
+            <dl class="replay-metrics">
+              <div><dt>白球击点</dt><dd id="replay-strike"></dd></div>
+              <div id="replay-cue-metric" hidden><dt>推杆速度</dt><dd id="replay-cue-speed"></dd></div>
+              <div><dt>白球出速</dt><dd id="replay-launch-speed"></dd></div>
+              <div id="replay-break-metric" hidden><dt>目标球过线</dt><dd id="replay-break-crossings"></dd></div>
+              <div><dt>白球走距</dt><dd id="replay-travel"></dd></div>
+              <div><dt>最高离台</dt><dd id="replay-apex"></dd></div>
+            </dl>
+          </section>
+        </aside>
+      </section>
+    </main>
+    <dialog id="match-select" class="match-select" aria-labelledby="match-select-title">
+      <div class="dialog-head">
+        <h2 id="match-select-title">切换对局</h2>
+        <form method="dialog"><button class="quiet" autofocus>关闭</button></form>
+      </div>
+      <h3 id="mode-title">玩法</h3>
+      <div class="mode-switch" role="group" aria-labelledby="mode-title">
+        <button type="button" data-mode="eight" aria-pressed="false"><span class="mode-ball eight" aria-hidden="true">8</span>中式八球</button>
+        <button type="button" data-mode="nine" aria-pressed="true"><span class="mode-ball nine" aria-hidden="true">9</span>中式九球</button>
+      </div>
+      <h3 id="matchup-title">对局方式</h3>
+      <div class="matchup-switch" role="group" aria-labelledby="matchup-title">
+        <button type="button" data-matchup="local" aria-pressed="false"><svg class="icon icon-room" aria-hidden="true"><use href="./icons/play.svg#room"/></svg>本地双人</button>
+        <button type="button" data-matchup="computer" aria-pressed="true"><svg class="icon icon-cpu" aria-hidden="true"><use href="./icons/play.svg#cpu"/></svg>人机对战</button>
+      </div>
+      <div class="table-picker" id="setup-computer">
+        <label for="setup-level">电脑难度</label><select id="setup-level"></select>
+      </div>
+      <button type="button" class="primary" id="match-apply">继续本局</button>
+    </dialog>
+    <dialog id="game-menu" class="game-menu" aria-labelledby="game-menu-title">
+      <div class="dialog-head">
+        <h2 id="game-menu-title">游戏菜单</h2>
+        <form method="dialog"><button class="quiet" autofocus>关闭</button></form>
+      </div>
+      <div class="menu-actions">
+        <button type="button" id="room-open" class="quiet" aria-pressed="false"><svg class="icon icon-room" aria-hidden="true"><use href="./icons/play.svg#room"/></svg>联机房间</button>
+        <button type="button" id="practice-menu" class="quiet" aria-pressed="false"><svg class="icon icon-practice" aria-hidden="true"><use href="./icons/play.svg#practice"/></svg><span>练习室</span></button>
+        <button type="button" id="sound" class="quiet" aria-pressed="true" title="开关音效"><svg class="icon icon-sound" aria-hidden="true"><use href="./icons/play.svg#sound"/></svg><svg class="icon icon-mute" aria-hidden="true"><use href="./icons/play.svg#mute"/></svg><span>音效开</span></button>
+        <button type="button" id="help" class="quiet"><svg class="icon icon-help" aria-hidden="true"><use href="./icons/play.svg#help"/></svg>玩法</button>
+      </div>
+      <section class="match-settings" id="match-panel" aria-label="对局面板">
+        <div class="match-top"><h3>本局</h3><button type="button" id="restart" class="quiet">重新摆球</button></div>
+        <section class="room-card" id="room-card" aria-label="当前房间" hidden>
+          <div class="room-actions">
+            <strong>房间号 <output id="room-display-code"></output></strong>
+            <button type="button" id="room-share" class="quiet">复制邀请</button>
+            <button type="button" id="room-leave" class="quiet">退出房间</button>
+          </div>
+          <p id="room-state" role="status"></p>
+        </section>
+        <div class="guidance" aria-live="polite">
+          <h3 id="turn-title">你开球</h3>
+          <p id="turn-detail">可在线后摆白球，再瞄准球堆开球。</p>
+        </div>
+        <div class="table-picker computer-options" id="computer-options">
+          <label for="computer-level">电脑难度</label>
+          <select id="computer-level">
+            <option value="casual">练习</option>
+            <option value="club">标准</option>
+            <option value="pro" selected>高手</option>
+          </select>
+        </div>
+        <div class="history">
+          <h3>已进袋</h3>
+          <p id="empty-history">暂无进球</p>
+          <ul id="potted-balls" class="ball-list" aria-label="已进袋的目标球"></ul>
+        </div>
+        <details class="table-control">
+          <summary>球台设置 <span>独牙 I</span></summary>
+          <p id="table-spec"></p>
+          <p id="table-note"></p>
+          <details class="calibration">
+            <summary>袋口校准</summary>
+            <form id="pocket-calibration">
+              <fieldset id="calibration-fields">
+                <label for="corner-mouth">角袋（mm）<input id="corner-mouth" type="number" min="76" max="105" step="1" inputmode="numeric" required /></label>
+                <label for="side-mouth">中袋（mm）<input id="side-mouth" type="number" min="76" max="105" step="1" inputmode="numeric" required /></label>
+                <button type="submit" class="quiet">应用实测值</button>
+              </fieldset>
+            </form>
+          </details>
+          <button type="button" id="measure-table" class="quiet measure-table">球台手感校准</button>
+        </details>
+      </section>
+    </dialog>
+    <dialog id="room-dialog" aria-labelledby="room-title">
+      <div class="dialog-head">
+        <h2 id="room-title">联机房间</h2>
+        <form method="dialog"><button class="quiet" aria-label="关闭联机房间">关闭</button></form>
+      </div>
+      <div class="room-lobby">
+        <p id="room-settings" class="dialog-note"></p>
+        <button id="room-create" type="button" class="primary">创建房间</button>
+        <form id="room-join" class="room-join">
+          <label for="room-code">房间号</label>
+          <input id="room-code" minlength="6" maxlength="6" pattern="[A-Za-z2-9]{6}" autocapitalize="characters" autocomplete="off" spellcheck="false" required />
+          <button id="room-join-button" type="submit" class="quiet">加入房间</button>
+        </form>
+        <p id="room-lobby-status" role="status"></p>
+      </div>
+    </dialog>
+    <dialog id="rules" aria-labelledby="rules-title">
+      <div class="dialog-head"><h2 id="rules-title">玩法</h2><form method="dialog"><button class="quiet" aria-label="关闭玩法">关闭</button></form></div>
+      <div id="rules-body"></div>
+      <p class="dialog-note">台球录音由 KVV Audio 提供。<a href="./third-party-notices.txt" target="_blank" rel="noopener">音效来源与许可</a></p>
+      <p id="offline-status" class="offline-status" role="status" hidden></p>
+    </dialog>
+    <dialog id="table-confirm" aria-labelledby="table-confirm-title">
+      <div class="dialog-head"><h2 id="table-confirm-title">更新球台</h2></div>
+      <p class="dialog-note">更新球台设置会重新开球，本局进度将清除。</p>
+      <form method="dialog" class="dialog-actions">
+        <button value="cancel" class="quiet" autofocus>继续本局</button>
+        <button value="confirm" class="primary">应用并开球</button>
+      </form>
+    </dialog>
+    <dialog id="surface-lab" aria-labelledby="surface-lab-title">
+      <div class="dialog-head">
+        <div><h2 id="surface-lab-title">球台手感校准</h2><p class="lab-table-name" id="lab-table-name"></p></div>
+        <form method="dialog"><button class="quiet" autofocus>关闭</button></form>
+      </div>
+      <div class="lab-probes" role="group" aria-label="测量球路">
+        <button type="button" data-probe="roll" aria-pressed="true">滚停距离 <span></span></button>
+        <button type="button" data-probe="cushion" aria-pressed="false">回库速度比 <span></span></button>
+        <button type="button" data-probe="drop" aria-pressed="false">首次弹起 <span></span></button>
+      </div>
+      <div class="lab-chart">
+        <div class="lab-chart-head">
+          <span id="lab-chart-label"></span>
+          <div class="lab-legend"><span>当前</span><span id="lab-fitted-key" hidden>试算</span></div>
+        </div>
+        <canvas id="lab-plot" role="img"></canvas>
+        <div class="lab-playback">
+          <button type="button" id="lab-replay" class="quiet">播放曲线</button>
+          <input type="range" id="lab-time" min="0" max="1000" value="1000" aria-label="曲线时间" />
+          <output id="lab-time-value" for="lab-time"></output>
+        </div>
+      </div>
+      <p id="lab-instructions" class="lab-instructions"></p>
+      <form id="surface-measurements">
+        <div class="lab-fields">
+          <label>起始滚速（m/s）<input name="rollSpeed" type="number" min="0.01" step="any" value="0.55" inputmode="decimal" /></label>
+          <label>滚停距离（cm）<input name="roll" type="number" min="0" step="any" inputmode="decimal" placeholder="实测" /></label>
+          <label>回库速度比（%）<input name="cushion" type="number" min="0" max="100" step="any" inputmode="decimal" placeholder="实测" /></label>
+          <label>首次弹起（cm）<input name="drop" type="number" min="0" max="20" step="any" inputmode="decimal" placeholder="实测" /></label>
+        </div>
+        <output class="lab-errors" id="lab-errors" aria-live="polite"></output>
+        <div class="dialog-actions lab-actions">
+          <button type="button" id="lab-defaults" class="quiet">恢复默认手感</button>
+          <button type="button" id="lab-export" class="quiet">导出 CSV</button>
+          <button type="submit" id="lab-apply" class="primary" disabled>应用试算</button>
+        </div>
+      </form>
+    </dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

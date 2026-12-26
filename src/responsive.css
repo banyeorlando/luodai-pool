@@ -1,0 +1,339 @@
+/* Two-column tables, including short landscape displays. */
+@media (max-width: 1100px) {
+  :root { --gutter: 14px; --gap: 12px; }
+  .header-inner { gap: 5px; }
+  .brand { gap: 6px; }
+  .brand-name { font-size: 20px; }
+  .brand-mark { width: 36px; }
+  .match-trigger { font-size: 13px; gap: 8px; padding-inline: 5px; }
+  .match-trigger::before { margin-right: 3px; }
+  .camera-switch button { padding-inline: 9px; font-size: 13px; }
+  .view-toolbar, .view-actions { gap: 4px; }
+  .view-toolbar .quiet { font-size: 13px; padding-inline: 6px; }
+  .guide-mode { gap: 6px; font-size: 13px; padding: 0; }
+  .player { min-width: 116px; gap: 9px; padding-inline: 10px; }
+  .score { font-size: 26px; }
+  .avatar { width: 30px; height: 30px; }
+  .avatar .icon { width: 18px; height: 18px; }
+  .header-actions { gap: 2px; }
+  #practice-toggle { margin-right: 2px; }
+  .view-toolbar button, .guide-mode { white-space: nowrap; }
+}
+@media (max-width: 972px) {
+  #stance span, #walk-view span { display: none; }
+  .view-toolbar :is(#stance,#walk-view) { width: 38px; }
+  #practice-toggle { font-size: 13px; padding-inline: 6px; }
+}
+@media (min-width: 881px), (min-width: 660px) and (max-height: 789px) {
+  .shot-dock { min-height: 0; overflow: auto; scrollbar-width: thin; }
+  .shot-dock:has(.practice-panel:not([hidden])) {
+    --pad: 14px;
+    --space-y: clamp(10px, 1.6dvh, 23px);
+    --pad-size: clamp(70px, 11dvh, 106px);
+  }
+  .shot-dock:has(.practice-panel:not([hidden])) .aim-steps { gap: 5px; }
+  .shot-dock:has(.practice-panel:not([hidden])) .cue-controls:has(.angle-toggle[aria-expanded="true"]) { gap: 6px; }
+  .shot-dock:has(.practice-panel:not([hidden])) .cue-controls:has(.angle-toggle[aria-expanded="true"]) .aim-steps .control-heading { display: none; }
+  .shot-dock:has(.practice-panel:not([hidden])) .turn-panel { order: 1; }
+  .shot-dock:has(.practice-panel:not([hidden])) .shot-panel { order: 2; }
+  .shot-dock:has(.practice-panel:not([hidden])) .turn-head { min-height: 30px; }
+  .shot-dock:has(.practice-panel:not([hidden])) #break-placement { padding: 5px 8px; }
+  .shot-dock:has(.practice-panel:not([hidden])) .primary.shoot { min-height: 46px; }
+}
+@media (min-width: 660px) and (max-height: 690px) {
+  :root { --header: 56px; }
+  .layout { --space: 10px; }
+  .shot-dock { --pad: 14px; --space-y: 12px; --pad-size: 82px; }
+  .aim-steps, .turn-panel, .shoot-control { gap: 6px; }
+  .play { row-gap: 8px; }
+  .table-strip { min-height: 45px; }
+}
+@media (min-width: 660px) and (max-width: 880px) and (min-height: 580px) and (max-height: 789px) {
+  :root { --gutter: 10px; --gap: 10px; }
+  .play { grid-template-columns: minmax(0, 1fr) 235px; }
+  .shot-dock { --pad: 12px; --pad-size: 74px; --space-y: 14px; }
+  .view-toolbar .icon { width: 16px; }
+  #immersive span, .guide-mode > span:not(.chevron), .camera-switch .icon { display: none; }
+  #target-balls { --ball-size: 19px; }
+  .cue-side { gap: 5px 9px; }
+}
+@media (max-width: 820px), (max-height: 579px) {
+  .header-actions { gap: 0; }
+  .brand-name { font-size: 18px; }
+  .brand-mark { width: 32px; }
+  .header-actions .icon-button { width: 36px; height: 36px; }
+  .player { min-width: 100px; padding: 4px 8px; }
+  .player-name { font-size: 13px; }
+  .group { font-size: 10px; }
+  .avatar { width: 26px; height: 26px; }
+  .match-trigger { font-size: 12px; }
+  .match-trigger::before { display: none; }
+  .table-strip { padding: 0; gap: 3px; min-height: 38px; }
+  .table-hint { font-size: 11px; }
+  .prediction { font-size: 13px; }
+  .table-feedback { gap: 7px; }
+  #replay-open { font-size: 12px; padding: 5px 8px; min-height: 36px; }
+  .shoot kbd { display: none; }
+}
+@media (min-width: 660px) and (max-height: 579px) {
+  :root { --header: 45px; --gutter: 8px; --gap: 10px; }
+  .header-actions:has(#app-install:not([hidden]),#app-update:not([hidden])) #sound-toggle { display: none; }
+  .layout, .layout.is-immersive { --space: 5px; }
+  .play {
+    grid-template-columns: minmax(0, 1fr) clamp(215px, 27vw, 262px);
+    grid-template-rows: auto minmax(160px, 1fr) auto;
+    height: max(274px, calc(100dvh - var(--header) - 2 * var(--space) - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+    row-gap: 4px;
+  }
+  .shot-dock, .shot-dock:has(.practice-panel:not([hidden])) {
+    --pad: 9px;
+    --space-y: clamp(5px, 1.5dvh, 9px);
+    --pad-size: clamp(54px, 16dvh, 78px);
+    border-radius: 12px;
+  }
+  .shot-dock:has(.practice-panel:not([hidden])) .shot-panel {
+    order: 0;
+    flex: none;
+    border: 0;
+    padding: 0;
+  }
+  .practice-panel { order: 2; display: flex; flex-direction: column; gap: 6px; }
+  .practice-panel .guidance { order: 1; margin: 0; }
+  .practice-panel .practice-tabs { margin: 0; }
+  .practice-panel-actions { justify-content: space-between; }
+  .practice-panel-actions button { padding-inline: 5px; }
+  .turn-panel { gap: 4px; }
+  .turn-head { min-height: 28px; }
+  #stage-caption { font-size: 14px; gap: 6px; }
+  #break-placement { font-size: 12px; padding: 4px 6px; }
+  #target-balls { --ball-size: 18px; }
+  #target-balls.open-table:not(:empty) { column-gap: 9px; row-gap: 6px; }
+  #target-label { font-size: 11px; }
+  .table-hint, .guide-key, .control-heading .dial-hint,
+  .aim-steps .control-heading, .shoot-control:not(:has(.charging)) .shoot-hint { display: none; }
+  .cue-side { gap: 0 9px; }
+  .tip-info { display: flex; gap: 6px; align-items: center; }
+  .tip-info :is(span,output) { font-size: 12px; }
+  #spin-reset { width: 24px; height: 24px; }
+  .angle-toggle { min-height: 30px; font-size: 12px; }
+  .dial { padding: 1px; }
+  .dial button { min-height: 31px; }
+  .strength { display: flex; gap: 8px; align-items: center; }
+  .strength .control-heading { gap: 4px; font-size: 12px; white-space: nowrap; }
+  .strength .icon { display: none; }
+  .strength output { font-size: 16px; }
+  #power { height: 30px; background: none; --bar: 7px; }
+  .primary.shoot, .shot-dock:has(.practice-panel:not([hidden])) .primary.shoot { min-height: 40px; font-size: 16px; }
+  .shoot-control { gap: 2px; position: relative; }
+  .shoot-hint { position: absolute; bottom: 100%; width: 100%; background: var(--surface); }
+  .camera-switch { padding: 1px; }
+  .camera-switch button { min-height: 30px; padding: 3px 7px; }
+  .view-toolbar .quiet, .guide-mode select { min-height: 34px; padding-block: 3px; }
+  .view-toolbar .quiet .icon { width: 16px; }
+  .table-strip:not(:has(#prediction:not([hidden]),#replay-open:not([hidden]))) { display: none; }
+  .table-strip { min-height: 32px; }
+  #replay-open { min-height: 32px; }
+  .replay-controls { gap: 8px; }
+  .replay-controls .quiet { padding: 3px 6px; min-height: 30px; }
+  .replay-metrics { gap: 6px; }
+}
+@media (min-width: 660px) and (max-width: 780px) and (max-height: 579px) {
+  .guide-mode > span:not(.chevron), #immersive span, #sound-toggle { display: none; }
+  #immersive { width: 36px; }
+  .brand-name { display: none; }
+}
+
+/* Portrait and narrow windows: the input surface follows the table. */
+@media (max-width: 659px), (max-width: 880px) and (min-height: 790px) {
+  :root { --gutter: clamp(8px, 2.5vw, 18px); --header: 56px; }
+  body { display: grid; height: 100dvh; grid-template-rows: auto minmax(0, 1fr); }
+  .layout, .layout.is-immersive { --space: 9px; grid-row: 2; margin: 0; }
+  .play {
+    height: 100%;
+    align-content: start;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "view" "stage" "strip" "dock";
+    grid-template-rows: auto minmax(min(49vw, 35dvh), min(70vw, 560px)) auto auto;
+    row-gap: 8px;
+  }
+  .is-immersive .play { grid-template-rows: auto minmax(min(49vw, 35dvh), 1fr) auto auto; }
+  .stage { border-radius: 12px; }
+  .view-toolbar { gap: 3px; }
+  .camera-switch button { min-height: 34px; }
+  .guide-mode select { min-height: 40px; }
+  .table-strip { min-height: 38px; grid-template-rows: max-content; align-content: center; }
+  #replay-open { grid-row: 1; }
+  .table-feedback:has(#prediction:not([hidden])) ~ .table-hint { display: none; }
+  .table-feedback { flex-wrap: wrap; gap: 2px 9px; }
+  .table-hint .icon { display: none; }
+  .shot-dock {
+    --pad: 14px;
+    --pad-size: clamp(64px, 17vw, 92px);
+    --space-y: 12px;
+    border-radius: 14px;
+  }
+  .turn-panel { grid-template-columns: auto 1fr; gap: 6px 15px; align-items: center; }
+  .turn-head { grid-column: 1 / -1; min-height: 32px; }
+  #target-balls { --ball-size: 22px; gap: 6px; }
+  #target-label { justify-self: end; }
+  .shot-panel { gap: 14px; }
+  .cue-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; align-items: center; }
+  .cue-side { grid-row: 1 / 3; }
+  .tip-info { align-self: center; }
+  .angle-toggle { min-height: 40px; }
+  .cue-angle-controls { grid-area: 3 / 1 / auto / -1; }
+  .aim-steps { gap: 4px; }
+  .control-heading { font-size: 14px; }
+  .shoot-control { gap: 6px; }
+  .primary.shoot { min-height: 48px; }
+  .practice-tabs button, .practice-panel-actions button { min-height: 37px; }
+  .practice-panel-actions button { flex: 1; white-space: nowrap; }
+  .replay-metrics { grid-template-columns: repeat(3, 1fr); }
+  .replay-controls { gap: 12px; }
+}
+@media (max-width: 659px) {
+  .header-inner { grid-template-columns: auto 1fr; gap: 2px 0; padding-block: 5px; }
+  .header-actions { grid-area: 1 / 2; }
+  .header-inner:has(#practice-score:not([hidden])) { grid-template-columns: auto 1fr auto; }
+  .header-inner:has(#practice-score:not([hidden])) .match-trigger { display: none; }
+  .header-inner:has(#practice-score:not([hidden])) .scoreboard { grid-area: 1 / 2; }
+  .header-inner:has(#practice-score:not([hidden])) .header-actions { grid-column: 3; }
+  .practice-score { flex-direction: column; gap: 1px; }
+  .practice-score .icon { display: none; }
+  #practice-progress { font-size: 10px; }
+  .brand { gap: 5px; }
+  .match-trigger { padding-inline: 3px; font-size: 12px; }
+  #practice-toggle { margin: 0; }
+  #practice-toggle .icon { display: none; }
+  .scoreboard { grid-column: 1 / -1; justify-self: center; }
+  .player { min-width: 117px; }
+  .score { font-size: 23px; }
+  .player .group { font-size: 11px; }
+  #practice-heading { font-size: 14px; }
+  .practice-score { padding: 4px; }
+  .header-inner:has(#app-install:not([hidden]),#app-update:not([hidden])) .header-actions { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
+  .header-inner:has(#app-install:not([hidden]),#app-update:not([hidden])) .brand { grid-column: 1 / -1; justify-self: center; }
+  .cue-controls { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 12px; }
+  .cue-side { grid-row: auto; gap: 2px 9px; }
+  .tip-info { position: relative; grid-template-columns: 1fr; }
+  .tip-info > span { font-size: 11px; }
+  .tip-info output { font-size: 14px; }
+  #spin-reset { position: absolute; right: -6px; top: -6px; width: 29px; height: 29px; }
+  #spin-reset .icon { width: 15px; height: 15px; }
+  .angle-toggle { min-height: 32px; font-size: 12px; gap: 3px; }
+  .angle-toggle .icon { display: none; }
+  .aim-steps { grid-area: auto / 1 / auto / -1; }
+  .cue-angle-controls { grid-row: 2; }
+  .strength { grid-area: 1 / 2; }
+  .strength output { font-size: 20px; }
+  .aim-steps .control-heading { font-size: 13px; }
+  .turn-panel { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; }
+  .turn-head { display: contents; }
+  #stage-caption { font-size: 15px; gap: 6px; }
+  #break-placement { font-size: 12px; min-height: 34px; padding: 3px 7px; }
+  #target-balls { --ball-size: clamp(21px, 6.25vw, 28px); gap: 10px; grid-area: 2 / 1 / auto / -1; }
+  #target-balls.open-table:not(:empty) { --ball-size: clamp(21px, 5.6vw, 25px); gap: 9px min(7.2vw, 40px); }
+  #target-label { grid-area: 1 / 2; font-size: 12px; }
+  .dial button { min-width: 42px; min-height: 38px; }
+  .shoot kbd { display: none; }
+
+  .practice-panel .guidance h3 { font-size: 13px; }
+  .practice-panel .guidance p { font-size: 12px; }
+  .practice-panel .guidance { margin: 6px 0; }
+  .practice-tabs button { font-size: 14px; }
+  .practice-panel-actions { gap: 4px; }
+  .practice-panel-actions button { padding-inline: 5px; }
+  .practice-panel-actions:not(:has(button:not([hidden]))) { display: none; }
+  .shot-dock:has(.practice-panel:not([hidden])) { --space-y: 8px; --pad: 10px; }
+  .shot-dock:has(.practice-panel:not([hidden])) .shot-panel { gap: 9px; }
+  .shot-dock:has(.practice-panel:not([hidden])) .aim-steps .control-heading { display: none; }
+  .shot-dock:has(.practice-panel:not([hidden])) .cue-controls { gap: 8px; }
+  .shot-dock:has(.practice-panel:not([hidden])) .shoot-control:not(:has(.charging)) .shoot-hint { display: none; }
+}
+@media (max-width: 560px) {
+  .camera-switch button { padding-inline: 8px; gap: 5px; font-size: 12px; }
+  #immersive span, .guide-mode > span:not(.chevron) { display: none; }
+  #immersive { width: 38px; }
+  .guide-mode { gap: 4px; }
+  .guide-mode select { font-size: 13px; padding-right: 15px; }
+  .guide-mode .chevron { right: 2px; }
+  .guide-mode .icon, .camera-switch .icon { width: 16px; }
+  .view-toolbar:has(#walk-view:not([hidden])) .camera-switch .icon { display: none; }
+  .guide-key { gap: 9px; font-size: 11px; }
+  .lab-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lab-probes { gap: 5px; }
+  .lab-probes button, .lab-actions .quiet { padding-inline: 6px; }
+  .replay-metrics { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 379px), (max-height: 755px) and (max-width: 659px) {
+  .header-inner { padding-block: 2px; }
+  .layout { --space: 4px; }
+  .shot-dock { --pad: 10px; --space-y: 9px; --pad-size: 60px; }
+  .shot-panel { gap: 9px; }
+  .cue-controls { gap: 7px; }
+  .shoot-control:not(:has(.charging)) .shoot-hint, .aim-steps .control-heading { display: none; }
+  #target-balls { gap: 6px; }
+  .turn-panel { gap: 3px 7px; }
+  #target-label { font-size: 11px; }
+  .play { row-gap: 4px; }
+  .camera-switch { padding: 1px; }
+  .camera-switch button, #replay-open { min-height: 32px; }
+  .shoot-control { position: relative; }
+  .shoot-hint { position: absolute; bottom: 100%; width: 100%; background: var(--surface); }
+}
+@media (max-width: 659px) and (max-height: 690px), (min-width: 460px) and (max-width: 659px) and (max-height: 950px) {
+  .shot-dock { --pad-size: 62px; --pad: 10px; --space-y: 8px; }
+  .aim-steps .control-heading { display: none; }
+  .shoot-control:not(:has(.charging)) .shoot-hint { display: none; }
+  .shoot-control { position: relative; }
+  .shoot-hint { position: absolute; bottom: 100%; background: var(--surface); }
+  .shot-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .82fr); }
+  .cue-controls { display: contents; }
+  .aim-steps { grid-column: 1; }
+  .shoot-control { grid-area: 2 / 2; }
+  .shot-panel:has(.cue-angle-controls:not([hidden])) .shoot-control { grid-row: 3; }
+  .primary.shoot { font-size: 16px; min-height: 42px; }
+  .dial { gap: 3px; }
+  .dial button { min-width: 35px; width: 35px; padding: 3px; }
+  .shoot-hint { width: max-content; right: 0; }
+}
+@media (max-width: 379px) {
+  .brand-name, #sound-toggle { display: none; }
+  .header-actions .icon-button { width: 34px; }
+  .guide-mode .icon, .camera-switch .icon { display: none; }
+  .view-toolbar :is(#stance,#walk-view), #immersive { width: 32px; padding-inline: 3px; }
+  .camera-switch button { padding-inline: 5px; }
+  .cue-side { gap: 3px 6px; }
+  .angle-toggle .chevron { display: none; }
+  .strength .control-heading .icon { display: none; }
+  #replay-open { font-size: 0; gap: 0; width: 36px; }
+  .shot-dock { --pad-size: 50px; }
+  #target-balls.open-table:not(:empty) { --ball-size: 19px; gap: 6px 12px; }
+  .tip-info > span { font-size: 10px; }
+  .turn-panel { column-gap: 4px; }
+  .table-strip { min-height: 32px; }
+  .tip-info output { font-size: 13px; }
+}
+@media (max-width: 659px) and (max-height: 755px) {
+  .shot-dock:has(#shot-panel:not([hidden])) .practice-panel,
+  .shot-dock:has(#shot-panel:not([hidden])) .practice-panel .guidance { display: contents; }
+  .practice-panel-actions, .practice-tabs, #practice-tip { order: 1; }
+  .practice-tabs { margin-bottom: 0; }
+  #practice-objective { font-size: 12px; }
+  .practice-panel-actions:not(:empty) { margin-top: 0; }
+}
+@media (max-width: 659px) and (max-height: 625px) {
+  .play { grid-template-rows: auto minmax(137px, 54vw) auto auto; }
+  .prediction { font-size: 12px; }
+  .guide-key { display: none; }
+}
+@media (min-width: 660px) and (max-height: 375px) {
+  .turn-panel { gap: 2px; }
+  .shot-dock { --pad: 7px; --space-y: 4px; --pad-size: 52px; }
+}
+@media (max-width: 659px) and (min-width: 395px), (min-width: 660px) and (max-width: 880px) and (min-height: 790px) {
+  .ball-picker { grid-template-columns: repeat(8, 1fr); }
+}
+@media (pointer: coarse) {
+  .table-hint .icon, .shoot kbd { display: none; }
+}
