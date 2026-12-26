@@ -1,0 +1,5 @@
+.baseline/
+*.cpuprofile
+.browser/
+/*.log
+/results/
