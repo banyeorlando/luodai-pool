@@ -646,7 +646,10 @@ function rankMoves(game, physics, targets, ids, placement, settings, trial, tryS
     bestValue = node.total;
   }
   if (!best || best.next.match.turn !== turn || best.next.match.winner !== null || best.assessment.holds < LINE_MIN_HOLDS) {
-    const selected = best?.shot ?? groups.find(group => group.length)?.[0].shot;
+    // Before any tolerance assessment completes, compare the best simulated
+    // outcome in each group. Iteration order would always favor a safety.
+    const selected = best?.shot ?? groups.map(group => group[0]).filter(Boolean)
+      .sort((a, b) => b.total - a.total)[0]?.shot;
     return selected ? { best: selected, frontier: [] } : null;
   }
 
