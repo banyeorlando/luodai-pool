@@ -6,21 +6,20 @@ export function followsPointer(drag, pointerId, placing) {
   return drag ? drag.id === pointerId : placing;
 }
 
-function mouseTurn(pixels, width) {
+function dragTurn(pixels, width, mouse) {
   const distance = Math.abs(pixels);
-  const transition = distance - 28;
+  const transition = distance - (mouse ? 28 : 12);
   const t = Math.max(0, Math.min(1, transition / 64));
   // Integrate the gain ramp so an identical drag travels the same angle at any event rate.
   const fastDistance = Math.max(0, transition - 64) + 64 * (t ** 3 - t ** 4 / 2);
-  const slowGain = 0.00035;
+  const slowGain = mouse ? 0.00035 : 0.63 / width;
   return Math.sign(pixels) * (slowGain * distance + (Math.PI / width - slowGain) * fastDistance);
 }
 
 export function aimDragDelta(previous, current, width, { mouse, fine = false }) {
   const viewport = Math.max(400, width);
   if (fine) return (current - previous) * (mouse ? 0.00017 : 0.42 / viewport);
-  if (mouse) return mouseTurn(current, viewport) - mouseTurn(previous, viewport);
-  return (current - previous) * Math.PI / viewport;
+  return dragTurn(current, viewport, mouse) - dragTurn(previous, viewport, mouse);
 }
 
 function wheelTicks(delta, mode) {

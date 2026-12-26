@@ -85,3 +85,19 @@ test('crossing the overhead table never rotates a shot on the way to the control
   assert.equal(followsPointer({ id: 1 }, 1, false), true);
   assert.equal(followsPointer({ id: 2 }, 1, false), false);
 });
+
+test('a touch crossing the five-pixel threshold corrects by less than half a degree', () => {
+  const touch = { mouse: false };
+  for (const width of [320,390,844]) {
+    const delta = aimDragDelta(0,5,width,touch);
+    assert.ok(delta>0 && delta<Math.PI/360);
+    const reach = aimDragDelta(0,width,width,touch);
+    assert.ok(reach>2.2);
+    let split = 0;
+    for (let i=0;i<width;i++) split += aimDragDelta(i,i+1,width,touch);
+    assert.ok(Math.abs(reach-split) < 1e-10);
+    assert.equal(aimDragDelta(width,0,width,touch), -reach);
+    assert.equal(aimDragDelta(0,-width,width,touch), -reach);
+    assert.ok(aimDragDelta(0,5,width,{...touch,fine:true}) < delta);
+  }
+});
