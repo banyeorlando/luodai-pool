@@ -404,8 +404,8 @@ function makeBankShot(physics, ball, bearing, objectSpeed) {
   return actual?.objectSpeed >= objectSpeed * 0.93 ? move : null;
 }
 
-function* bankOptions(physics, targets) {
-  for (const route of banksToTest(physics, targets)) {
+function* bankOptions(physics, targets, limit = 7) {
+  for (const route of banksToTest(physics, targets).slice(0, limit)) {
     const { ball, run, after } = route;
     const minimum = (Math.sqrt(2 * physics.response.rolling * (run + after / 0.72 ** 2)) + 0.32) / 0.71;
     for (const pace of [0, 0.4, 0.8]) {
@@ -420,18 +420,26 @@ function* bankOptions(physics, targets) {
 
 function attackOptions(state, physics, targets, settings, depth, expert = false) {
   const { mode, ballInHand } = state.match;
-  const direct = potShots(physics, targets, ballInHand, settings.depth > 1, expert);
+  let direct = potShots(physics, targets, ballInHand, settings.depth > 1, expert);
+  // Try the shoulders of the pocket only if the centre has no route.
+  // These candidates compete with safeties under the same shot and noise budget.
+  const blocked = !direct.length && settings === LEVELS.club && !depth;
+  if (blocked) {
+    direct = potShots(physics, targets, ballInHand, true, true);
+  }
   const combinations = mode === 'nine' ? combinationShots(physics, targets[0], ballInHand) : [];
   const pots = [...combinations.slice(0, 2), ...direct.slice(0, depth ? 3 : settings.paths)];
   const strokes = expert ? (depth ? EXPERT_STROKES.slice(0, 9) : EXPERT_STROKES)
     : STROKES.slice(0, depth ? Math.min(8, settings.variants) : settings.variants);
-  return strokes.flatMap(([pace, vertical, horizontal], index) =>
+  const moves = strokes.flatMap(([pace, vertical, horizontal], index) =>
     pots.flatMap(candidate => {
       const adjusted = adjustPot(physics, candidate, pace, vertical, horizontal);
       return (!expert || index === 0) && Math.abs(adjusted.angle - candidate.angle) > 0.00035
         ? [adjusted, { ...adjusted, angle: candidate.angle }]
         : [adjusted];
     }));
+  if (blocked && !ballInHand) moves.push(...bankOptions(physics, targets, 1));
+  return moves;
 }
 
 function distinctLeaves(leaves, width, trackPositions = false) {
@@ -522,24 +530,37 @@ function* jumpOptions(physics, targets) {
   }
 }
 
-// Equal balls: a nearer obstruction hides every straight approach only if
-// its angular interval covers the full cue-center corridor to the target.
-// This conservative test leaves partial hits and split screens uncredited.
-function fullyCovered({ cue, balls, radius }, target) {
-  const dx = target.x - cue.x;
-  const dz = target.z - cue.z;
+// Subtract the angular shadows of nearer balls in target-relative coordinates.
+// A blocker at least a diameter in front is reached before the target along
+// every overlapping ray. Leave ambiguous depth overlaps uncredited.
+function openAngles({ cue, balls, radius }, target) {
+  const dx = target.x - cue.x, dz = target.z - cue.z;
   const span = Math.hypot(dx, dz);
   const diameter = 2 * radius;
   const halfAngle = Math.asin(Math.min(1, diameter / span));
-  return balls.some(ball => {
-    if (ball === cue || ball === target || ball.pocketed) return false;
-    const bx = ball.x - cue.x;
-    const bz = ball.z - cue.z;
-    const distance = Math.hypot(bx, bz);
-    if (distance >= span) return false;
-    const offset = Math.atan2(Math.abs(bx * dz - bz * dx), bx * dx + bz * dz);
-    return offset + halfAngle <= Math.asin(Math.min(1, diameter / distance));
-  });
+  let windows = [[-halfAngle, halfAngle]];
+  for (const ball of balls) {
+    if (ball === cue || ball === target || ball.pocketed) continue;
+    const bx = ball.x - cue.x, bz = ball.z - cue.z;
+    const depth = Math.hypot(bx, bz);
+    if (depth + diameter > span) continue;
+    const offset = Math.atan2(bz * dx - bx * dz, bx * dx + bz * dz);
+    const width = Math.asin(Math.min(1, diameter / depth));
+    const left = offset - width, right = offset + width;
+    if (right <= -halfAngle || left >= halfAngle) continue;
+    const remaining = [];
+    for (const [lo, hi] of windows) {
+      if (lo < left) remaining.push([lo, Math.min(hi, left)]);
+      if (hi > right) remaining.push([Math.max(lo, right), hi]);
+    }
+    if (!remaining.length) return [];
+    windows = remaining;
+  }
+  return windows;
+}
+
+export function fullyCovered(physics, target) {
+  return openAngles(physics, target).length === 0;
 }
 
 function positionValue(next, turn) {
