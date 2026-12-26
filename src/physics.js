@@ -766,38 +766,71 @@ export class Physics {
     }
   }
 
+  #pairOrigins = [];
+  #pairs = [];
+
+  // Reuse a conservative neighbour list. Each centre may move at most
+  // margin per axis before the next rebuild, so a pair excluded at
+  // reach + 2 * margin cannot enter the original swept test unnoticed.
+  // Store indices, including pocketed positions, for placement and replay.
+  #nearPairs(reach) {
+    const { balls } = this;
+    const origin = this.#pairOrigins;
+    const margin = 0.035;
+    if (origin.length === 2 * balls.length) {
+      let i = 0;
+      for (; i < balls.length; i++) {
+        if (Math.abs(balls[i].x - origin[2*i]) >= margin ||
+            Math.abs(balls[i].z - origin[2*i+1]) >= margin) break;
+      }
+      if (i === balls.length) return this.#pairs;
+    }
+
+    const pairs = this.#pairs;
+    const padded = reach + 2 * margin + EPSILON;
+    pairs.length = 0;
+    origin.length = 2 * balls.length;
+    for (let i = 0; i < balls.length; i++) {
+      const { x, z } = balls[i];
+      origin[2*i] = x;
+      origin[2*i+1] = z;
+      for (let j = i + 1; j < balls.length; j++) {
+        if (Math.abs(x - balls[j].x) <= padded && Math.abs(z - balls[j].z) <= padded) pairs.push(i, j);
+      }
+    }
+    return pairs;
+  }
+
   #contactMode() {
     const { balls, radius } = this;
     const diameter = 2 * radius;
     const reach = diameter + 2 * MAX_BREAK_SPEED * STEP;
     let mode = FREE;
     const neighbourLimit = (diameter + 0.002) ** 2;
-    for (let i = 0; i < balls.length; i++) {
-      const ball = balls[i];
-      if (ball.pocketed) continue;
-      for (let j = i + 1; j < balls.length; j++) {
-        const other = balls[j];
-        if (other.pocketed) continue;
-        const dx = other.x - ball.x;
-        const dz = other.z - ball.z;
-        if (Math.abs(dx) > reach || Math.abs(dz) > reach) continue;
-        const dy = other.height - ball.height;
-        const dvx = other.vx - ball.vx;
-        const dvz = other.vz - ball.vz;
-        const dvy = other.vy - ball.vy;
-        // Reuse this scan to skip all pair work when no relative motion is
-        // possible nearby. Still repair resting overlaps and check flight.
-        if (dvx || dvz || dvy || dy || ball.vy || dx * dx + dz * dz < diameter * diameter) mode = RIGID;
-        if (dx * dvx + dz * dvz + dy * dvy >= 0) continue;
-        const endX = dx + dvx * STEP;
-        const endZ = dz + dvz * STEP;
-        const endY = dy + dvy * STEP;
-        if (endX * endX + endZ * endZ + endY * endY >= diameter * diameter) continue;
-        if (balls.some(neighbour => neighbour !== ball && neighbour !== other && !neighbour.pocketed &&
-          (distanceSquared(neighbour, ball) + (neighbour.height - ball.height) ** 2 < neighbourLimit ||
-            distanceSquared(neighbour, other) + (neighbour.height - other.height) ** 2 < neighbourLimit)))
-          return DENSE;
-      }
+    const pairs = this.#nearPairs(reach);
+    for (let i = 0; i < pairs.length; i += 2) {
+      const ball = balls[pairs[i]];
+      const other = balls[pairs[i+1]];
+      if (ball.pocketed || other.pocketed) continue;
+      const dx = other.x - ball.x;
+      const dz = other.z - ball.z;
+      if (Math.abs(dx) > reach || Math.abs(dz) > reach) continue;
+      const dy = other.height - ball.height;
+      const dvx = other.vx - ball.vx;
+      const dvz = other.vz - ball.vz;
+      const dvy = other.vy - ball.vy;
+      // Reuse this scan to skip all pair work when no relative motion is
+      // possible nearby. Still repair resting overlaps and check flight.
+      if (dvx || dvz || dvy || dy || ball.vy || dx * dx + dz * dz < diameter * diameter) mode = RIGID;
+      if (dx * dvx + dz * dvz + dy * dvy >= 0) continue;
+      const endX = dx + dvx * STEP;
+      const endZ = dz + dvz * STEP;
+      const endY = dy + dvy * STEP;
+      if (endX * endX + endZ * endZ + endY * endY >= diameter * diameter) continue;
+      if (balls.some(neighbour => neighbour !== ball && neighbour !== other && !neighbour.pocketed &&
+        (distanceSquared(neighbour, ball) + (neighbour.height - ball.height) ** 2 < neighbourLimit ||
+          distanceSquared(neighbour, other) + (neighbour.height - other.height) ** 2 < neighbourLimit)))
+        return DENSE;
     }
     return mode;
   }
