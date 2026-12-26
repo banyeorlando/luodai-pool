@@ -3,12 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#11161a" />
+    <meta name="theme-color" content="#102729" />
     <meta name="description" content="在 3D 中式球台上进行八球、九球的本地双人和人机对局。" />
-    <link rel="preload" as="image" crossorigin="anonymous" href="./src/assets/baize.jpg" />
-    <link rel="preload" as="image" crossorigin="anonymous" href="./src/assets/walnut.jpg" />
-    <link rel="preload" as="image" crossorigin="anonymous" href="./src/assets/pocket-leather.jpg" />
-    <link rel="preload" as="image" crossorigin="anonymous" href="./src/assets/cue-ash.jpg" />
+    <link rel="preload" as="image" crossorigin="anonymous" href="./src/assets/baize.jpg" fetchpriority="low" />
+    <link rel="preload" as="image" crossorigin="anonymous" href="./src/assets/walnut.jpg" fetchpriority="low" />
+    <link rel="preload" as="image" crossorigin="anonymous" href="./src/assets/pocket-leather.jpg" fetchpriority="low" />
+    <link rel="preload" as="image" crossorigin="anonymous" href="./src/assets/cue-ash.jpg" fetchpriority="low" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/png" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" href="./icons/apple-touch.png" />
@@ -34,13 +34,13 @@
         <div class="scoreboard" role="group" aria-label="当前球局">
           <div class="player" data-player="0" aria-current="true">
             <span class="avatar"><svg class="icon icon-player" aria-hidden="true"><use href="./icons/play.svg#player"/></svg></span>
-            <div class="player-name"><strong>你</strong><span class="group" hidden></span></div>
+            <div class="player-name"><strong>你</strong><span class="turn-flag">球权</span><span class="group" hidden></span></div>
             <div class="score"><strong>0</strong><span class="visually-hidden">胜局</span></div>
           </div>
-          <span class="score-separator" aria-hidden="true">:</span>
+          <span class="score-separator" aria-hidden="true">◆</span>
           <div class="player" data-player="1">
             <span class="avatar"><svg class="icon icon-cpu" aria-hidden="true"><use href="./icons/play.svg#cpu"/></svg><svg class="icon icon-player" aria-hidden="true"><use href="./icons/play.svg#player"/></svg></span>
-            <div class="player-name"><strong>电脑</strong><span class="group" hidden></span></div>
+            <div class="player-name"><strong>电脑</strong><span class="turn-flag">球权</span><span class="group" hidden></span></div>
             <div class="score"><strong>0</strong><span class="visually-hidden">胜局</span></div>
           </div>
           <div class="practice-score" id="practice-score" hidden>
@@ -77,6 +77,10 @@
         </div>
         <div class="stage">
           <div class="scene" id="scene" tabindex="0" aria-label="3D 台球桌，可用方向键瞄准"></div>
+          <div id="boot-status" role="status">
+            <strong>落袋</strong>
+            <span>正在布置球局…</span>
+          </div>
           <div class="scene-error" id="scene-error" hidden>此浏览器无法启动 3D 球台。请在支持 WebGL 2 的浏览器中打开。</div>
           <div id="win" class="win" role="status" hidden>
             <p>本局结束</p>
@@ -204,18 +208,18 @@
             <div class="replay-track">
               <button id="replay-play" class="quiet" type="button">暂停</button>
               <input id="replay-time" type="range" min="0" max="1000" value="0" aria-label="回放进度" />
-              <output id="replay-time-value" for="replay-time"></output>
+              <output id="replay-time-value" for="replay-time" aria-live="off"></output>
               <select id="replay-speed" aria-label="回放速度">
                 <option value="0.25">0.25×</option>
                 <option value="0.5" selected>0.5×</option>
                 <option value="1">1×</option>
               </select>
             </div>
-            <div class="replay-markers" aria-label="回放时间点">
+            <div class="replay-markers" role="group" aria-label="回放时间点">
               <button type="button" data-replay-mark="impact" class="quiet">出杆</button>
-              <button type="button" data-replay-mark="contact" class="quiet">第一次碰球</button>
-              <button type="button" data-replay-mark="rail" class="quiet">首次碰库</button>
-              <button type="button" data-replay-mark="pocket" class="quiet">首次落袋</button>
+              <button type="button" data-replay-mark="contact" class="quiet">首碰</button>
+              <button type="button" data-replay-mark="rail" class="quiet">碰库</button>
+              <button type="button" data-replay-mark="pocket" class="quiet">落袋</button>
               <button type="button" id="replay-trail" class="quiet" aria-pressed="true">白球轨迹</button>
             </div>
             <dl class="replay-metrics">
@@ -240,7 +244,8 @@
         <button type="button" data-mode="eight" aria-pressed="false"><span class="mode-ball eight" aria-hidden="true">8</span>中式八球</button>
         <button type="button" data-mode="nine" aria-pressed="true"><span class="mode-ball nine" aria-hidden="true">9</span>中式九球</button>
       </div>
-      <h3 id="matchup-title">对局方式</h3>
+      <p id="setup-rule" aria-live="polite" class="setup-note"></p>
+      <h3 id="matchup-title">对手</h3>
       <div class="matchup-switch" role="group" aria-labelledby="matchup-title">
         <button type="button" data-matchup="local" aria-pressed="false"><svg class="icon icon-room" aria-hidden="true"><use href="./icons/play.svg#room"/></svg>本地双人</button>
         <button type="button" data-matchup="computer" aria-pressed="true"><svg class="icon icon-cpu" aria-hidden="true"><use href="./icons/play.svg#cpu"/></svg>人机对战</button>
@@ -248,13 +253,19 @@
       <div class="table-picker" id="setup-computer">
         <label for="setup-level">电脑难度</label><select id="setup-level"></select>
       </div>
+      <p id="setup-opponent" aria-live="polite" class="setup-note"></p>
       <button type="button" class="primary" id="match-apply">继续本局</button>
     </dialog>
     <dialog id="game-menu" class="game-menu" aria-labelledby="game-menu-title">
       <div class="dialog-head">
-        <h2 id="game-menu-title">游戏菜单</h2>
+        <h2 id="game-menu-title">落袋<span>对局菜单</span></h2>
         <form method="dialog"><button class="quiet" autofocus>关闭</button></form>
       </div>
+      <button type="button" id="menu-match" aria-controls="match-select" aria-haspopup="dialog">
+        <span class="mode-ball nine" id="menu-ball" aria-hidden="true">9</span>
+        <strong id="menu-context">中式九球 · 人机对战</strong>
+        <span id="menu-change">切换对局</span><span class="chevron" aria-hidden="true"></span>
+      </button>
       <div class="menu-actions">
         <button type="button" id="room-open" class="quiet" aria-pressed="false"><svg class="icon icon-room" aria-hidden="true"><use href="./icons/play.svg#room"/></svg>联机房间</button>
         <button type="button" id="practice-menu" class="quiet" aria-pressed="false"><svg class="icon icon-practice" aria-hidden="true"><use href="./icons/play.svg#practice"/></svg><span>练习室</span></button>
@@ -262,7 +273,7 @@
         <button type="button" id="help" class="quiet"><svg class="icon icon-help" aria-hidden="true"><use href="./icons/play.svg#help"/></svg>玩法</button>
       </div>
       <section class="match-settings" id="match-panel" aria-label="对局面板">
-        <div class="match-top"><h3>本局</h3><button type="button" id="restart" class="quiet">重新摆球</button></div>
+        <div class="match-top"><h3 id="round-score">本局</h3><button type="button" id="restart" class="quiet">重新摆球</button></div>
         <section class="room-card" id="room-card" aria-label="当前房间" hidden>
           <div class="room-actions">
             <strong>房间号 <output id="room-display-code"></output></strong>
@@ -273,7 +284,7 @@
         </section>
         <div class="guidance" aria-live="polite">
           <h3 id="turn-title">你开球</h3>
-          <p id="turn-detail">可在线后摆白球，再瞄准球堆开球。</p>
+          <p id="turn-detail">可在线后调整白球。</p>
         </div>
         <div class="table-picker computer-options" id="computer-options">
           <label for="computer-level">电脑难度</label>
@@ -284,8 +295,8 @@
           </select>
         </div>
         <div class="history">
-          <h3>已进袋</h3>
-          <p id="empty-history">暂无进球</p>
+          <h3>落袋记录</h3>
+          <p id="empty-history">首颗进球后显示球号</p>
           <ul id="potted-balls" class="ball-list" aria-label="已进袋的目标球"></ul>
         </div>
         <details class="table-control">
@@ -312,14 +323,16 @@
         <form method="dialog"><button class="quiet" aria-label="关闭联机房间">关闭</button></form>
       </div>
       <div class="room-lobby">
+        <h3>开一张新台</h3>
         <p id="room-settings" class="dialog-note"></p>
         <button id="room-create" type="button" class="primary">创建房间</button>
-        <form id="room-join" class="room-join">
-          <label for="room-code">房间号</label>
-          <input id="room-code" minlength="6" maxlength="6" pattern="[A-Za-z2-9]{6}" autocapitalize="characters" autocomplete="off" spellcheck="false" required />
+        <form id="room-join" class="room-join" novalidate>
+          <label for="room-code">已有房间号</label>
+          <span id="room-format">6 位字母或数字 2–9</span>
+          <input id="room-code" aria-describedby="room-format room-lobby-status" enterkeyhint="go" placeholder="房间号" minlength="6" maxlength="6" pattern="[A-Za-z2-9]{6}" autocapitalize="characters" autocomplete="off" spellcheck="false" required />
           <button id="room-join-button" type="submit" class="quiet">加入房间</button>
         </form>
-        <p id="room-lobby-status" role="status"></p>
+        <p id="room-lobby-status" role="status" aria-atomic="true"></p>
       </div>
     </dialog>
     <dialog id="rules" aria-labelledby="rules-title">

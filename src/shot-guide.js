@@ -59,3 +59,19 @@ export function* traceShotGuide(physics, angle, stroke) {
     offTable: cue.offTable, illegalJump: probe.events.illegalJump,
   };
 }
+
+// A partial prediction has no new geometry to display. Allow the frame loop
+// to skip a redundant draw until a slice completes, even for a null guide.
+export function advanceGuide(preview, budgetMs = 3) {
+  if (!preview?.trace) return false;
+  const until = performance.now() + budgetMs;
+  do {
+    const part = preview.trace.next();
+    if (part.done) {
+      preview.prediction = part.value;
+      preview.trace = null;
+      return true;
+    }
+  } while (performance.now() < until);
+  return false;
+}

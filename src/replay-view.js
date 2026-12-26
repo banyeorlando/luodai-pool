@@ -28,7 +28,10 @@ export function createReplayView(panel, { onChange, onClose, onImpact }) {
     scrub.value = Math.round(fraction * 1000);
     scrub.style.setProperty('--fill', fraction * 100 + '%');
     clock.value = time.toFixed(2) + ' / ' + shot.duration.toFixed(2) + ' s';
-    play.textContent = playing ? '暂停' : time >= shot.duration ? '重播' : '播放';
+    const spoken = time.toFixed(1) + ' 秒，共 ' + shot.duration.toFixed(1) + ' 秒';
+    if (scrub.getAttribute('aria-valuetext') !== spoken) scrub.setAttribute('aria-valuetext', spoken);
+    const action = playing ? '暂停' : time >= shot.duration ? '重播' : '播放';
+    if (play.textContent !== action) play.textContent = action;
   }
 
   function load(index) {

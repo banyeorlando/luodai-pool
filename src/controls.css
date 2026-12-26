@@ -8,10 +8,10 @@
   flex-direction: column;
   gap: var(--space-y);
   padding: var(--pad);
-  background: linear-gradient(155deg, #1e252a 0%, #181e23 56%, #191e22 100%);
-  border: 1px solid #ffffff12;
-  border-radius: 18px;
-  box-shadow: 0 12px 28px #0002;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: inset 0 3px #4a7667;
 }
 .turn-panel { display: grid; gap: clamp(9px, 1.9dvh, 19px); }
 .shot-dock:has(#shot-panel[hidden]) { align-self: start; max-height: 100%; }
@@ -31,7 +31,7 @@
 #break-placement { border: 1px solid #ffffff1a; font-size: 13px; background: #ffffff07; }
 #break-placement .icon { width: 15px; height: 15px; }
 #break-placement[aria-pressed="true"] { color: var(--accent); border-color: #ffd17e55; }
-#target-label { color: #bfc7cc; font-size: 13px; line-height: 1.5; }
+#target-label { color: var(--muted); font-size: 13px; line-height: 1.5; }
 .ball-list { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0; }
 .ball-list:empty, #target-label:empty { display: none; }
 #target-balls {
@@ -173,7 +173,7 @@
 .aim-steps, .strength { display: grid; gap: 10px; }
 .control-heading { font-size: 15px; font-weight: 650; }
 .control-heading > :first-child { display: inline-flex; align-items: center; gap: 8px; }
-.control-heading .icon { color: #b7c2cb; }
+.control-heading .icon { color: var(--mint); }
 .dial-hint { color: var(--muted); font-size: 12px; font-weight: 400; }
 .dial {
   display: flex;
@@ -182,10 +182,10 @@
   gap: 7px;
   background: var(--deep);
   border: 1px solid var(--line);
-  border-radius: 11px;
+  border-radius: 7px;
   box-shadow: inset 0 3px 6px #0004;
 }
-.dial button { color: #dbe4ed; background: #272f36; width: 38px; min-height: 36px; border-radius: 7px; }
+.dial button { color: var(--text); background: var(--raised); width: 42px; min-height: 36px; border-radius: 7px; }
 .dial button:hover:enabled { background: #37434c; }
 .dial button:active:enabled { color: var(--accent); }
 #aim-dial { position: relative; cursor: ew-resize; touch-action: none; flex: 1; user-select: none; }
@@ -257,3 +257,9 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
 .shoot > * { position: relative; }
 .shoot-hint { color: var(--muted); font-size: 12px; text-align: center; }
 .shoot kbd { position: absolute; right: 14px; font: inherit; font-size: 12px; font-weight: 550; padding: 1px 6px; border-radius: 5px; color: #60441d; border: 1px solid #59380052; }
+
+#stage-caption::before { border-radius: 1px; transform: rotate(45deg); box-shadow: none; }
+#power-value { font-family: var(--digits); font-variant-numeric: tabular-nums; }
+#shoot { border-radius: 7px; }
+#replay-open:enabled { color: var(--mint); }
+#replay-open:disabled { opacity: .72; }

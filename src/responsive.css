@@ -11,7 +11,7 @@
   .view-toolbar, .view-actions { gap: 4px; }
   .view-toolbar .quiet { font-size: 13px; padding-inline: 6px; }
   .guide-mode { gap: 6px; font-size: 13px; padding: 0; }
-  .player { min-width: 116px; gap: 9px; padding-inline: 10px; }
+  .player { min-width: 140px; gap: 7px; padding-inline: 5px; }
   .score { font-size: 26px; }
   .avatar { width: 30px; height: 30px; }
   .avatar .icon { width: 18px; height: 18px; }
@@ -62,7 +62,7 @@
   .brand-name { font-size: 18px; }
   .brand-mark { width: 32px; }
   .header-actions .icon-button { width: 36px; height: 36px; }
-  .player { min-width: 100px; padding: 4px 8px; }
+  .player { min-width: 110px; gap: 6px; padding: 4px 5px; }
   .player-name { font-size: 13px; }
   .group { font-size: 10px; }
   .avatar { width: 26px; height: 26px; }
@@ -206,7 +206,7 @@
   #practice-toggle { margin: 0; }
   #practice-toggle .icon { display: none; }
   .scoreboard { grid-column: 1 / -1; justify-self: center; }
-  .player { min-width: 117px; }
+  .player { min-width: min(43vw, 154px); }
   .score { font-size: 23px; }
   .player .group { font-size: 11px; }
   #practice-heading { font-size: 14px; }
@@ -336,4 +336,26 @@
 }
 @media (pointer: coarse) {
   .table-hint .icon, .shoot kbd { display: none; }
+}
+
+@media (min-width: 660px) and (max-width: 942px) {
+  .player .avatar { display: none; }
+}
+@media (max-width: 659px) {
+  .scoreboard:not(:has(.practice-score:not([hidden]))) { gap: 3px; }
+  .player-name { column-gap: 4px; }
+  .score { font-size: 22px; }
+  .turn-flag { padding: 0 2px; }
+  .match-trigger { min-height: 38px; }
+  .header-actions .icon-button { width: 40px; height: 38px; }
+  .header-actions #practice-toggle { padding-inline: 4px; }
+  .game-menu { max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+}
+@media (max-width: 369px) {
+  .player .avatar { display: none; }
+  .player { min-width: min(42vw, 136px); padding-inline: 4px; }
+  .turn-flag { padding-inline: 1px; }
+}
+@media (pointer: coarse) and (min-height: 756px) {
+  .dial button, #break-placement, #replay-open { min-height: 40px; }
 }

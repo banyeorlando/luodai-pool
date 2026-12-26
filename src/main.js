@@ -1,4 +1,3 @@
-import { planComputerShot } from './computer.js';
 import {
   aimDragDelta, aimWheelDelta, bindAimDial, FINE_AIM_STEP, followsPointer, isAimDrag, powerWheelDelta, tableShortcut,
 } from './aim-input.js';
@@ -17,6 +16,7 @@ import { createReplayView } from './replay-view.js';
 import { enterRoom, normalizeRoomCode, rememberRoomSeat, resumeRoom, RoomConnection, roomSeat, roomToken } from './room-client.js';
 import { PoolScene } from './scene.js';
 import { tableOuterSize } from './scene-geometry.js';
+import { advanceGuide } from './shot-guide.js';
 import { describeSpin } from './shot-motion.js';
 import { QUIET_ROLL, rollingMix, soundPosition } from './sound-space.js';
 import { bindStrokeInput } from './stroke-input.js';
@@ -487,12 +487,18 @@ function refreshTable() {
   sideMouth.value = mm(table.sideMouth);
 }
 
+// A normal game uses the worker. Load the local fallback only if it fails.
+async function localPlan(rack) {
+  const { planComputerShot } = await import('./computer.js');
+  return planComputerShot(rack, Math.random, 'casual');
+}
+
 function planInBackground(rack, continuation) {
   let worker;
   try {
     worker = new Worker(new URL('./computer-worker.js', import.meta.url), { type: 'module' });
   } catch {
-    return planComputerShot(rack, Math.random, 'casual');
+    return localPlan(rack);
   }
   return new Promise((resolve) => {
     const finish = (plan) => {
@@ -503,7 +509,7 @@ function planInBackground(rack, continuation) {
     };
     const cancel = () => finish(null);
     const fallback = () => {
-      if (cancelPlanning === cancel) finish(planComputerShot(rack, Math.random, 'casual'));
+      if (cancelPlanning === cancel) finish(localPlan(rack));
     };
     cancelPlanning = cancel;
     worker.onmessage = ({ data }) => finish(data);
@@ -842,7 +848,7 @@ function turnText() {
   if (match.ballInHand) return [playerAction(match.turn, matchup === 'computer' ? '获得自由球' : '自由球'), match.message.split(' · ')[0] + '。请点球台放置白球。'];
   if (match.isBreak) {
     return [playerAction(match.turn, '开球'), breakPlacement
-      ? '将白球球心摆在开球线上或线后。' : '可在线后摆白球，再瞄准球堆开球。'];
+      ? '将白球球心摆在开球线上或线后。' : '可在线后调整白球。'];
   }
   const targets = match.targets(game.physics.balls);
   if (match.mode === 'eight' && targets.length === 1 && targets[0] === 8)
@@ -1004,6 +1010,13 @@ function refresh() {
   const matchupLabel = room ? '联机对战' : matchup === 'computer' ? '人机对战' : '本地双人';
   currentMatch.textContent = practice ? '练习室' : `${modeNames[match.mode]} · ${matchupLabel}`;
   matchTrigger.disabled = Boolean(practice || replay.active || room);
+  const menuMatch = byId('menu-match');
+  menuMatch.disabled = matchTrigger.disabled;
+  byId('menu-context').textContent = currentMatch.textContent;
+  byId('menu-change').textContent = replay.active ? '回放中' : room ? '已联机' : practice ? '练习中' : '切换对局';
+  const badge = byId('menu-ball');
+  badge.textContent = match.mode === 'eight' ? '8' : '9';
+  badge.className = 'mode-ball ' + match.mode;
   roomOpen.setAttribute('aria-pressed', Boolean(room));
   byId('computer-options').hidden = Boolean(room) || matchup !== 'computer';
   byId('room-card').hidden = !room;
@@ -1014,7 +1027,7 @@ function refresh() {
         room.state.connected[1 - room.seat] ? '球友已连接' : '球友暂离，球局仍可恢复');
   }
   players.forEach((player, index) => {
-    const active = match.turn === index && match.winner === null;
+    const active = match.turn === index && match.winner === null && !replay.active && (!room || room.state.players > 1);
     player.hidden = Boolean(practice);
     player.classList.toggle('computer', index === 1 && !room && matchup === 'computer');
     player.setAttribute('aria-current', active);
@@ -1023,8 +1036,11 @@ function refresh() {
     group.textContent = match.mode === 'eight' ? groupNames[match.groups[index]] || '待分组'
       : index === 1 && !room && matchup === 'computer' ? levelPicker.selectedOptions[0].text : '';
     group.hidden = !group.textContent;
-    player.querySelector('.score strong').textContent = room?.state.wins[index] ?? wins[matchup][match.mode][index];
+    const score = room?.state.wins[index] ?? wins[matchup][match.mode][index];
+    player.querySelector('.score strong').textContent = String(score).padStart(2, '0');
   });
+  const score = room?.state.wins ?? wins[matchup][match.mode];
+  byId('round-score').textContent = practice ? '练习中' : playerName(0) + '  ' + score.join('  ∶  ') + '  ' + playerName(1);
 
   const [title, detail] = turnText();
   byId('turn-title').textContent = title;
@@ -1528,7 +1544,8 @@ replayOpen.addEventListener('click', beginReplay);
 function showRoomLobby(code = null, message = '') {
   if (room || practice || !canSwitchSession()) return;
   if (code) roomEntry.value = code;
-  byId('room-settings').textContent = '新房间使用当前玩法和球台。' + modeNames[game.match.mode] + ' · ' + table.name;
+  roomEntry.removeAttribute('aria-invalid');
+  byId('room-settings').textContent = modeNames[game.match.mode] + ' · ' + table.name;
   roomLobbyStatus.textContent = message;
   roomDialog.showModal();
   if (code) roomEntry.focus();
@@ -1538,7 +1555,9 @@ async function connectFromLobby(code) {
   if (!roomDialog.open || roomRequest) return;
   const controller = new AbortController();
   roomRequest = controller;
-  roomCreate.disabled = roomJoin.disabled = true;
+  roomCreate.disabled = roomJoin.disabled = roomEntry.readOnly = true;
+  roomEntry.removeAttribute('aria-invalid');
+  roomDialog.setAttribute('aria-busy', 'true');
   roomLobbyStatus.textContent = code ? '正在加入房间…' : '正在创建房间…';
   try {
     const original = roomSeat();
@@ -1549,11 +1568,18 @@ async function connectFromLobby(code) {
     roomDialog.close();
     if (attachRoom(connected)) entryTicket = '';
   } catch (error) {
-    if (!controller.signal.aborted) roomLobbyStatus.textContent = Number.isFinite(error.status) ? error.message : '暂时连不上房间服务器。';
+    if (controller.signal.aborted) return;
+    roomLobbyStatus.textContent = Number.isFinite(error.status) ? error.message : '连接失败，请检查网络后重试。';
+    if (code && error.status === 404) {
+      roomEntry.setAttribute('aria-invalid', 'true');
+      roomEntry.focus();
+      roomEntry.select();
+    }
   } finally {
     if (roomRequest === controller) {
       roomRequest = null;
-      roomCreate.disabled = roomJoin.disabled = false;
+      roomCreate.disabled = roomJoin.disabled = roomEntry.readOnly = false;
+      roomDialog.removeAttribute('aria-busy');
     }
   }
 }
@@ -1566,8 +1592,18 @@ roomCreate.addEventListener('click', () => connectFromLobby(null));
 byId('room-join').addEventListener('submit', event => {
   event.preventDefault();
   const code = normalizeRoomCode(roomEntry.value);
-  if (code) connectFromLobby(code);
-  else roomLobbyStatus.textContent = '请输入 6 位房间号。';
+  if (code) {
+    roomEntry.value = code;
+    connectFromLobby(code);
+  } else {
+    roomEntry.setAttribute('aria-invalid', 'true');
+    roomLobbyStatus.textContent = '请填满 6 位，只用字母和数字 2–9。';
+    roomEntry.focus();
+  }
+});
+roomEntry.addEventListener('input', () => {
+  roomEntry.removeAttribute('aria-invalid');
+  roomLobbyStatus.textContent = '';
 });
 roomDialog.addEventListener('close', () => roomRequest?.abort());
 roomExit.addEventListener('click', () => {
@@ -1596,6 +1632,10 @@ matchTrigger.addEventListener('click', () => {
   if (dialogOpen() || versionUpdating) return;
   endCharge(false);
   openSetup(game.match.mode, matchup);
+});
+byId('menu-match').addEventListener('click', () => {
+  gameMenu.close();
+  matchTrigger.click();
 });
 byId('menu-trigger').addEventListener('click', () => openGamePanel(gameMenu));
 levelPicker.addEventListener('change', () => {
@@ -1722,17 +1762,7 @@ function updateAimPreview(power, elevation) {
       trace: guideMode === 'enhanced' ? game.traceGuide(power, spin, elevation) : null,
     };
   }
-  if (aimPreview.trace) {
-    const until = performance.now() + 3;
-    do {
-      const part = aimPreview.trace.next();
-      if (part.done) {
-        aimPreview.prediction = part.value;
-        aimPreview.trace = null;
-        break;
-      }
-    } while (performance.now() < until);
-  }
+  advanceGuide(aimPreview);
 }
 
 function showAim(aim, prediction = null) {
@@ -1805,7 +1835,7 @@ function frame(now) {
     || (computerEvent === 'aiming' && (cueHidden || game.cue.x !== cueX || game.cue.z !== cueZ)))) scene.easeToCue();
   if (finished || computerEvent) refresh();
   if (computer?.phase === 'aiming') dirty = true;
-  if (scene && (dirty || shooting || animating || aimPreview?.trace || scene.needsResize || scene.needsRender)) {
+  if (scene && (dirty || shooting || animating || scene.needsResize || scene.needsRender || advanceGuide(aimPreview))) {
     const automated = isComputerTurn();
     const playerAiming = game.canAim && canControlShot() && !breakPlacement;
     const power = manual
@@ -1853,7 +1883,12 @@ function frame(now) {
 const savedRack = loadRack();
 if (savedRack) resumeRack(savedRack);
 else start('nine');
-if (scene) requestAnimationFrame(frame);
+const boot = byId('boot-status');
+if (scene) requestAnimationFrame(now => {
+  frame(now);
+  boot.remove();
+});
+else boot.remove();
 
 const returningSeat = roomSeat();
 const invitation = normalizeRoomCode(new URL(location.href).searchParams.get('room'));
