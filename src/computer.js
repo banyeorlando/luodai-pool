@@ -612,7 +612,8 @@ function rankMoves(game, physics, targets, ids, placement, settings, trial, tryS
     else safeties.push(node);
   }
 
-  const groups = [distinctLeaves(safeties, 6, true), distinctLeaves(pots, 8, true), distinctLeaves(wins, 6, true)];
+  // If only one tolerance check fits, test the possible finish first.
+  const groups = [distinctLeaves(wins, 6, true), distinctLeaves(safeties, 6, true), distinctLeaves(pots, 8, true)];
   const rated = [];
   // Give each type of shot time for a tolerance check before testing more variants of any one type.
   for (let index = 0; index < 8 && !spentBudget(0.8); index++) {
