@@ -522,6 +522,26 @@ function* jumpOptions(physics, targets) {
   }
 }
 
+// Equal balls: a nearer obstruction hides every straight approach only if
+// its angular interval covers the full cue-center corridor to the target.
+// This conservative test leaves partial hits and split screens uncredited.
+function fullyCovered({ cue, balls, radius }, target) {
+  const dx = target.x - cue.x;
+  const dz = target.z - cue.z;
+  const span = Math.hypot(dx, dz);
+  const diameter = 2 * radius;
+  const halfAngle = Math.asin(Math.min(1, diameter / span));
+  return balls.some(ball => {
+    if (ball === cue || ball === target || ball.pocketed) return false;
+    const bx = ball.x - cue.x;
+    const bz = ball.z - cue.z;
+    const distance = Math.hypot(bx, bz);
+    if (distance >= span) return false;
+    const offset = Math.atan2(Math.abs(bx * dz - bz * dx), bx * dx + bz * dz);
+    return offset + halfAngle <= Math.asin(Math.min(1, diameter / distance));
+  });
+}
+
 function positionValue(next, turn) {
   if (!next || next.match.ballInHand) return -8;
   const { physics, match } = next;
@@ -531,7 +551,9 @@ function positionValue(next, turn) {
   const position = nextPotQuality(physics, targets);
   if (match.turn === turn) return 3.4 + 5 * position;
   const canCombo = match.mode === 'nine' && combinationShots(physics, targets[0], false).length > 0;
-  return 2.5 - (canWinByPottingOnlyTarget(match, targets) ? 9 : 6) * position - (canCombo ? 0.8 : 0);
+  const hidden = !position && !canCombo && targets.length && targets.every(target => fullyCovered(physics, target));
+  return 2.5 - (canWinByPottingOnlyTarget(match, targets) ? 9 : 6) * position
+    - (canCombo ? 0.8 : 0) + (hidden ? 0.8 : 0);
 }
 
 function assessShot(state, candidate, exact, settings, trial, spentBudget) {
