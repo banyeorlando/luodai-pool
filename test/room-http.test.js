@@ -59,3 +59,42 @@ test('the room server serves the same SVG controls as local play', async t => {
   const response = await fetch(`http://127.0.0.1:${server.address().port}/play.svg`);
   assert.equal(response.headers.get('content-type'), 'image/svg+xml');
 });
+
+test('the room host compresses text only when accepted and serves exact bytes after an update', async t => {
+  const assets = await mkdtemp(join(tmpdir(), 'luodai-web-'));
+  const script = 'const hello = "落袋";\n'.repeat(400);
+  await writeFile(join(assets, 'app.js'), script);
+  await writeFile(join(assets, 'sample.wav'), script);
+  const server = createRoomServer({ assets });
+  t.after(async () => {
+    server.closeAllConnections();
+    server.close();
+    await rm(assets, { recursive: true, force: true });
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const root = 'http://127.0.0.1:' + server.address().port;
+  const get = (encoding, method = 'GET', path = '/app.js') =>
+    fetch(root + path, { method, headers: { 'Accept-Encoding': encoding } });
+  const packed = await get('br, gzip, deflate');
+  assert.equal(packed.headers.get('content-encoding'), 'gzip');
+  assert.match(packed.headers.get('vary'), /accept-encoding/i);
+  assert.ok(+packed.headers.get('content-length') < Buffer.byteLength(script) / 2);
+  assert.equal(await packed.text(), script);
+  const head = await get('gzip', 'HEAD');
+  assert.equal(head.headers.get('content-length'), packed.headers.get('content-length'));
+  assert.equal(await head.text(), '');
+  for (const encoding of ['identity', 'br', 'gzip;q=0, *;q=1', 'x-gzip-fake']) {
+    const plain = await get(encoding);
+    assert.equal(plain.headers.get('content-encoding'), null);
+    assert.match(plain.headers.get('vary'), /accept-encoding/i);
+    assert.equal(await plain.text(), script);
+  }
+  await writeFile(join(assets, 'app.js'), script.replaceAll('hello','world'));
+  const updated = await get('GZip; q=0.5');
+  assert.equal(updated.headers.get('content-encoding'), 'gzip');
+  assert.equal(await updated.text(), script.replaceAll('hello','world'));
+  const audio = await get('gzip','GET','/sample.wav');
+  assert.equal(audio.headers.get('content-type'), 'audio/wav');
+  assert.equal(audio.headers.get('content-encoding'), null);
+});

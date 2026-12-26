@@ -1,3 +1,5 @@
+import { gzip } from 'node:zlib';
+import { promisify } from 'node:util';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
@@ -5,7 +7,7 @@ import { RoomError, RoomRegistry } from './rooms.mjs';
 
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json',
+  '.wav': 'audio/wav', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json',
 };
 const MAX_REQUEST = 32_768;
 
@@ -59,8 +61,19 @@ async function roomRequest(request, response, url, rooms) {
   throw new RoomError(405, '请求方式无效。');
 }
 
+const compress = promisify(gzip);
+const textTypes = new Set(['.html', '.css', '.js', '.svg', '.txt', '.webmanifest']);
+
+function acceptsGzip(header = '') {
+  return header.split(',').some(value => {
+    const match = /^gzip(?:\s*;\s*q\s*=\s*(0(?:\.\d{0,3})?|1(?:\.0{0,3})?))?$/i.exec(value.trim());
+    return match && (match[1] === undefined || Number(match[1]) > 0);
+  });
+}
+
 export function createRoomServer({ assets, rooms = new RoomRegistry() }) {
   const root = resolve(assets);
+  const packed = new Map();
   return createServer({ requestTimeout: 18_000, headersTimeout: 12_000 }, async (request, response) => {
     try {
       const url = new URL(request.url, 'http://127.0.0.1');
@@ -71,7 +84,21 @@ export function createRoomServer({ assets, rooms = new RoomRegistry() }) {
       if (request.method !== 'GET' && request.method !== 'HEAD') throw new RoomError(405, '请求方式无效。');
       const path = resolve(root, '.' + decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname));
       if (!path.startsWith(root + sep)) throw new RoomError(404, '找不到资源。');
-      const bytes = await readFile(path);
+      let bytes = await readFile(path);
+      if (bytes.length >= 1024 && textTypes.has(extname(path))) {
+        response.setHeader('Vary', 'Accept-Encoding');
+        if (acceptsGzip(request.headers['accept-encoding'])) {
+          // Cache only public static content. Re-read before reuse across a local rebuild.
+          let entry = packed.get(path);
+          if (!entry?.source.equals(bytes)) {
+            entry = { source: bytes, encoded: compress(bytes) };
+            if (packed.size >= 32) packed.delete(packed.keys().next().value);
+            packed.set(path, entry);
+          }
+          bytes = await entry.encoded;
+          response.setHeader('Content-Encoding', 'gzip');
+        }
+      }
       response.writeHead(200, {
         'Content-Type': types[extname(path)] ?? 'application/octet-stream', 'Content-Length': bytes.length,
         'Cache-Control': url.pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',

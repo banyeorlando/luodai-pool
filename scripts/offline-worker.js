@@ -13,11 +13,21 @@ function inScope(href) {
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(cacheName);
-    const requests = [...files].map(([url, integrity]) => new Request(url, {
-      cache: 'reload', mode: 'same-origin', integrity,
+    // Fingerprinted URLs can reuse the response the page just fetched.
+    // Always revalidate the shell, and keep the release integrity check for both paths.
+    const requests = reload => [...files].map(([url, integrity]) => new Request(url, {
+      cache: !reload && url.startsWith(assets.href) && /-[\w-]{8}\.[\w]+$/.test(url)
+        ? 'default' : 'reload',
+      mode: 'same-origin', integrity,
     }));
+    const initial = requests(false);
     try {
-      await cache.addAll(requests);
+      try {
+        await cache.addAll(initial);
+      } catch (error) {
+        if (!initial.some(request => request.cache === 'default')) throw error;
+        await cache.addAll(requests(true));
+      }
     } catch (error) {
       await caches.delete(cacheName);
       throw error;

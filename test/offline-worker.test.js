@@ -21,7 +21,7 @@ async function fixture(t) {
   return path;
 }
 
-function executeWorker(source, storage, { controlled = [], failInstall = false } = {}) {
+function executeWorker(source, storage, { controlled = [], failInstall = false, inspect = () => {} } = {}) {
   const handlers = new Map();
   const network = new Map();
   let skipped = 0;
@@ -44,6 +44,7 @@ function executeWorker(source, storage, { controlled = [], failInstall = false }
       const records = storage.get(name);
       return {
         addAll: async requests => {
+          inspect(requests);
           if (failInstall) throw new Error('wrong release');
           for (const request of requests) {
             assert.match(request.integrity, /^sha256-[A-Za-z0-9+/]{43}=$/);
@@ -129,4 +130,26 @@ test('offline SVG symbol references use the cached sprite without its fragment',
     const request = { url: asset('icons/play.svg#' + symbol), method: 'GET', mode: 'same-origin' };
     assert.equal(await worker.fire('fetch', { request }), 'icons');
   }
+});
+
+test('hashed Vite assets reuse HTTP cache with an integrity-checked reload on failure', async t => {
+  const folder = await fixture(t);
+  const hashed = 'assets/three-webgl-CKUPQNvr.js';
+  await writeFile(join(folder, hashed), 'immutable');
+  await buildOfflineWorker(folder);
+  const seen = [];
+  const storage = new Map();
+  const worker = executeWorker(await readFile(join(folder, 'sw.js'), 'utf8'), storage, {
+    inspect(requests) {
+      seen.push(requests);
+      if (seen.length === 1) throw new Error('damaged HTTP cache');
+    },
+  });
+  await worker.fire('install');
+  assert.equal(seen.length, 2);
+  for (const request of seen[0]) {
+    assert.equal(request.cache, request.url === asset(hashed) ? 'default' : 'reload');
+    assert.equal(request.integrity, seen[1].find(other => other.url === request.url).integrity);
+  }
+  assert.equal(storage.size, 1);
 });
